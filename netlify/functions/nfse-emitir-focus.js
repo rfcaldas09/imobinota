@@ -642,7 +642,10 @@ async function enviarEmailNfse({ profile: p, cobData, numeroNfse, nfseXml, homol
       subject: subjectFinal,
       html:    `<div style="font-family:sans-serif;max-width:600px">${bodyHtml}</div>`,
       text:    bodyFinal,
-      attachments: [{ filename: pdfFilename, content: pdfBase64 }],
+      attachments: [
+        { filename: pdfFilename, content: pdfBase64 },
+        ...(nfseXml ? [{ filename: pdfFilename.replace('.pdf', '.xml'), content: Buffer.from(nfseXml, 'utf8').toString('base64') }] : []),
+      ],
       ...(replyTo && !homologacao ? { reply_to: replyTo } : {}),
       ...(replyTo && !homologacao ? { cc: [replyTo] } : {}),
     }
@@ -671,7 +674,10 @@ async function enviarEmailNfse({ profile: p, cobData, numeroNfse, nfseXml, homol
       subject:     subjectFinal,
       html:        `<div style="font-family:sans-serif;max-width:600px">${bodyHtml}</div>`,
       text:        bodyFinal,
-      attachments: [{ filename: pdfFilename, content: Buffer.from(pdfBase64, 'base64') }],
+      attachments: [
+        { filename: pdfFilename, content: Buffer.from(pdfBase64, 'base64') },
+        ...(nfseXml ? [{ filename: pdfFilename.replace('.pdf', '.xml'), content: Buffer.from(nfseXml, 'utf8') }] : []),
+      ],
     })
   }
 }

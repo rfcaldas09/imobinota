@@ -94,6 +94,7 @@ async function handle(event) {
   await enviarEmail({
     p, cobData, homologacao,
     nfsePdfBase64, nfsePdfFilename,
+    xmlNfse:         em.xml_nfse     || null,
     boletoPdfBase64: boletoPdfBase64 || null,
     boletoFilename:  boletoFilename  || null,
     pixBrCode:       pixBrCode       || null,
@@ -103,7 +104,7 @@ async function handle(event) {
   return { statusCode: 200, body: JSON.stringify({ ok: true }) }
 }
 
-async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFilename, boletoPdfBase64, boletoFilename, pixBrCode, numeroNfse }) {
+async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFilename, xmlNfse, boletoPdfBase64, boletoFilename, pixBrCode, numeroNfse }) {
   const fromName = p.from_name || 'NotaFacil'
   const replyTo  = p.reply_to  || ''
   const subject  = p.email_subject || 'NFS-e {{mes}}/{{ano}}'
@@ -154,6 +155,9 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
   }
 
   const attachments = [{ filename: nfsePdfFilename, content: nfsePdfBase64 }]
+  if (xmlNfse) {
+    attachments.push({ filename: nfsePdfFilename.replace('.pdf', '.xml'), content: Buffer.from(xmlNfse, 'utf8').toString('base64') })
+  }
   if (boletoPdfBase64 && boletoFilename) {
     attachments.push({ filename: boletoFilename, content: boletoPdfBase64 })
   }
