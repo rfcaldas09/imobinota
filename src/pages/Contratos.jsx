@@ -1329,7 +1329,7 @@ function DocModal({ type, contract: c, onClose, onToast }) {
   const [focusHomologacao, setFocusHomologacao] = useState(false)
 
   // Opção de pagamento junto à NFS-e: 'boleto' | 'pix' | 'none'
-  const [pagamentoOpcao, setPagamentoOpcao] = useState('boleto')
+  const [pagamentoOpcao, setPagamentoOpcao] = useState('boleto_sem_cnab')
   const [boletoContaId, setBoletoContaId]   = useState('')
   const [cnabContas, setCnabContas]         = useState([])
   const [pixKey, setPixKey]                 = useState('')
