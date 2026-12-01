@@ -1638,6 +1638,7 @@ export default function NfseAvulsa() {
   const [cnabContas, setCnabContas]         = useState([])  // carregado do perfil
   const [cnabModalOpen, setCnabModalOpen]   = useState(false)
   const [cnabVencimento, setCnabVencimento] = useState('')  // 'YYYY-MM-DD'
+  const [cnabIncluirPdfs, setCnabIncluirPdfs] = useState(false) // incluir PDFs dos boletos no ZIP
 
   const toggleHistSelect = (id) => {
     setSelectedHistIds(prev => {
@@ -1669,7 +1670,7 @@ export default function NfseAvulsa() {
 
   // ── Gerar arquivo CNAB (400 Bradesco ou 240 Viacredi/Banrisul) ─
   // Para Viacredi: empacota REM + PDFs individuais em um ZIP via jszip
-  const handleGerarCNAB = async (contaId, vencimento) => {
+  const handleGerarCNAB = async (contaId, vencimento, incluirPdfs = false) => {
     const emitidaIds = Array.from(selectedHistIds).filter(id => {
       const em = filteredHistory.find(e => e.id === id)
       return em && em.status === 'emitida'
@@ -1700,8 +1701,8 @@ export default function NfseAvulsa() {
       const bancoNorm = (contaSel?.banco || '').toLowerCase()
       const suportaPdf = bancoNorm === 'viacredi' || bancoNorm === 'bradesco' || bancoNorm === 'itau'
 
-      if (!suportaPdf) {
-        // Bancos sem boleto PDF: só baixa o CNAB
+      if (!suportaPdf || !incluirPdfs) {
+        // Sem PDFs: só baixa o CNAB (arquivo .txt/.rem)
         const blob = new Blob([cnabText], { type: 'text/plain;charset=ascii' })
         const url  = URL.createObjectURL(blob)
         const a    = document.createElement('a')
@@ -2496,14 +2497,20 @@ export default function NfseAvulsa() {
                         <label className="block text-xs text-slate-500 mb-1">Data de vencimento do boleto</label>
                         <input type="date" value={cnabVencimento}
                           onChange={e => setCnabVencimento(e.target.value)}
-                          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        <label className="flex items-center gap-2 text-xs text-slate-600 mb-4 cursor-pointer select-none">
+                          <input type="checkbox" checked={cnabIncluirPdfs}
+                            onChange={e => setCnabIncluirPdfs(e.target.checked)}
+                            className="accent-blue-600 w-3.5 h-3.5" />
+                          Incluir PDFs dos boletos no ZIP
+                        </label>
                         {cnabContas.length > 1 && (
                           <>
                             <label className="block text-xs text-slate-500 mb-1">Conta bancária</label>
                             <div className="flex flex-col gap-1 mb-4">
                               {cnabContas.map(cc => (
                                 <button key={cc.id} type="button"
-                                  onClick={() => handleGerarCNAB(cc.id, cnabVencimento)}
+                                  onClick={() => handleGerarCNAB(cc.id, cnabVencimento, cnabIncluirPdfs)}
                                   className="w-full text-left px-3 py-2.5 text-sm border border-slate-200 rounded-lg hover:bg-slate-50 transition">
                                   <span className="font-semibold text-slate-700">{cc.label || cc.banco}</span>
                                   <span className="text-slate-400 ml-2 text-xs">{['bradesco','itau'].includes(cc.banco) ? 'CNAB 400' : 'CNAB 240'}</span>
@@ -2514,7 +2521,7 @@ export default function NfseAvulsa() {
                         )}
                         {cnabContas.length <= 1 && (
                           <button type="button"
-                            onClick={() => handleGerarCNAB(cnabContas[0]?.id, cnabVencimento)}
+                            onClick={() => handleGerarCNAB(cnabContas[0]?.id, cnabVencimento, cnabIncluirPdfs)}
                             className="w-full bg-blue-600 text-white rounded-lg py-2 text-sm font-semibold hover:bg-blue-700 transition mb-2">
                             Gerar arquivo
                           </button>

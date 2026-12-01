@@ -1427,7 +1427,9 @@ function DocModal({ type, contract: c, onClose, onToast }) {
         onToast(`NFS-e ${data.numeroNfse || data.numeroDps || ''} emitida para ${c.tenant}`, 'success')
         // Pós-emissão: gera boleto ou PIX e envia email
         if (pagamentoOpcao === 'boleto' && data.emissaoId) {
-          await gerarBoletoEEmail(data.emissaoId, jwt)
+          await gerarBoletoEEmail(data.emissaoId, jwt, { gerarCnab: true })
+        } else if (pagamentoOpcao === 'boleto_sem_cnab' && data.emissaoId) {
+          await gerarBoletoEEmail(data.emissaoId, jwt, { gerarCnab: false })
         } else if (pagamentoOpcao === 'pix' && data.emissaoId) {
           await gerarPixEEmail(data.emissaoId, jwt)
         }
@@ -1443,7 +1445,7 @@ function DocModal({ type, contract: c, onClose, onToast }) {
     }
   }
 
-  const gerarBoletoEEmail = async (emissaoId, jwt) => {
+  const gerarBoletoEEmail = async (emissaoId, jwt, { gerarCnab = true } = {}) => {
     setGerandoBoleto(true)
     const headers = { 'Content-Type': 'application/json', ...(jwt ? { 'Authorization': `Bearer ${jwt}` } : {}) }
     try {
@@ -1456,34 +1458,35 @@ function DocModal({ type, contract: c, onClose, onToast }) {
       const boletoPdfBase64 = boletoData?.pdfBase64 || null
       const boletoFilename  = boletoData?.filename  || `boleto_${emissaoId.slice(0,8)}.pdf`
 
-      // 2. Gera arquivo CNAB
-      const cnabRes = await fetch('/.netlify/functions/cnab-gerar', {
-        method: 'POST', headers,
-        body: JSON.stringify({ userId: user.id, emissaoIds: [emissaoId], contaId: boletoContaId, vencimento: vencimentoBoleto }),
-      })
-      const cnabData = await cnabRes.json()
+      // 2. Gera arquivo CNAB e baixa ZIP (apenas se gerarCnab = true)
+      if (gerarCnab) {
+        const cnabRes = await fetch('/.netlify/functions/cnab-gerar', {
+          method: 'POST', headers,
+          body: JSON.stringify({ userId: user.id, emissaoIds: [emissaoId], contaId: boletoContaId, vencimento: vencimentoBoleto }),
+        })
+        const cnabData = await cnabRes.json()
 
-      // 3. Monta ZIP e faz download
-      if (cnabData?.cnabText) {
-        const { default: JSZip } = await import('jszip')
-        const zip = new JSZip()
-        zip.file(cnabData.filename || 'remessa.txt', cnabData.cnabText, { binary: false })
-        if (boletoPdfBase64) {
-          const bin = atob(boletoPdfBase64)
-          const buf = new Uint8Array(bin.length)
-          for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i)
-          zip.file(boletoFilename, buf, { binary: true })
+        if (cnabData?.cnabText) {
+          const { default: JSZip } = await import('jszip')
+          const zip = new JSZip()
+          zip.file(cnabData.filename || 'remessa.txt', cnabData.cnabText, { binary: false })
+          if (boletoPdfBase64) {
+            const bin = atob(boletoPdfBase64)
+            const buf = new Uint8Array(bin.length)
+            for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i)
+            zip.file(boletoFilename, buf, { binary: true })
+          }
+          const zipBlob = await zip.generateAsync({ type: 'blob' })
+          const zipName = (cnabData.filename || 'remessa').replace(/\.(txt|rem)$/i, '') + '_boleto.zip'
+          const url = URL.createObjectURL(zipBlob)
+          const a   = document.createElement('a')
+          a.href = url; a.download = zipName
+          document.body.appendChild(a); a.click()
+          document.body.removeChild(a); URL.revokeObjectURL(url)
         }
-        const zipBlob = await zip.generateAsync({ type: 'blob' })
-        const zipName = (cnabData.filename || 'remessa').replace(/\.(txt|rem)$/i, '') + '_boleto.zip'
-        const url = URL.createObjectURL(zipBlob)
-        const a   = document.createElement('a')
-        a.href = url; a.download = zipName
-        document.body.appendChild(a); a.click()
-        document.body.removeChild(a); URL.revokeObjectURL(url)
       }
 
-      // 4. Envia email com NFS-e + boleto PDF anexados
+      // 3. Envia email com NFS-e + boleto PDF anexados
       if (boletoPdfBase64) {
         const emailRes = await fetch('/.netlify/functions/nfse-email-boleto', {
           method: 'POST', headers,
@@ -1644,7 +1647,34 @@ function DocModal({ type, contract: c, onClose, onToast }) {
                   </div>
                 </label>
 
-                {/* Boleto */}
+                {/* Boleto PDF sem CNAB */}
+                <label className={`flex items-start gap-2 ${cnabContas.length === 0 ? 'opacity-50' : 'cursor-pointer'}`}>
+                  <input type="radio" name="pagamentoOpcao" value="boleto_sem_cnab"
+                    checked={pagamentoOpcao === 'boleto_sem_cnab'}
+                    onChange={() => setPagamentoOpcao('boleto_sem_cnab')}
+                    disabled={cnabContas.length === 0}
+                    className="mt-0.5 accent-emerald-600"/>
+                  <div>
+                    <span className="text-xs font-semibold text-slate-700">Boleto PDF</span>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Email enviado com NFS-e + boleto. Gere a remessa CNAB consolidada depois em Emitir Nota Avulsa.
+                      {cnabContas.length === 0 && <span className="text-amber-500"> Configure uma conta em Config → Integrações.</span>}
+                    </p>
+                  </div>
+                </label>
+                {pagamentoOpcao === 'boleto_sem_cnab' && cnabContas.length > 1 && (
+                  <select
+                    value={boletoContaId}
+                    onChange={e => setBoletoContaId(e.target.value)}
+                    className="ml-5 w-[calc(100%-1.25rem)] border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  >
+                    {cnabContas.map(cc => (
+                      <option key={cc.id} value={cc.id}>{cc.label || cc.banco}</option>
+                    ))}
+                  </select>
+                )}
+
+                {/* Boleto + CNAB individual */}
                 <label className={`flex items-start gap-2 ${cnabContas.length === 0 ? 'opacity-50' : 'cursor-pointer'}`}>
                   <input type="radio" name="pagamentoOpcao" value="boleto"
                     checked={pagamentoOpcao === 'boleto'}
