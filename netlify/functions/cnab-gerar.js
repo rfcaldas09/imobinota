@@ -511,16 +511,13 @@ const BANCO_INFO = {
   viacredi: { cod: '085', nome: 'VIACREDI', fileVer: '084', lotVer: '045', carteira: '1', convenio: '101004' },
   banrisul:  { cod: '041', nome: 'BANRISUL',  fileVer: '084', lotVer: '060', carteira: '11', convenio: '' },
   sicoob:   { cod: '756', nome: 'SICOOB',    fileVer: '084', lotVer: '045', carteira: '01', convenio: '' },
-  caixa:    { cod: '104', nome: 'CAIXA ECONOMICA FEDERAL', fileVer: '101', lotVer: '060', carteira: '1', convenio: '' },
+  caixa:    { cod: '104', nome: 'CAIXA ECONOMICA FEDERAL', fileVer: '107', lotVer: '067', carteira: '1', convenio: '' },
 }
 
 function gerarCNAB240({ cc, profile, emissoes, seqRemessa, hoje, banco, vencimento, isTeste = false }) {
   const baseInfo = BANCO_INFO[banco] || BANCO_INFO.viacredi
-  // Caixa SIGCB: cedente (7N) em pos 034-040 do header lote + zeros completando 20 chars
-  // Header arquivo: cedente em pos 033-052 (campo convênio/legado), zeros restantes
-  const info = banco === 'caixa' && cc.cedente
-    ? { ...baseInfo, convenio: N(cc.cedente, 7) + '0'.repeat(13) }
-    : baseInfo
+  // Caixa SIGCB: layout de posições específico — cedente nunca vai no convênio genérico
+  const info = baseInfo
   const cnpj     = N((profile.cnpj || '').replace(/\D/g, ''), 14)
   const empresa  = A(profile.company_name || 'EMPRESA', 30)
   const linhas   = []
@@ -607,21 +604,37 @@ function buildFileHeader240({ info, cnpj, empresa, cc, seqRemessa, hoje, isTeste
   r += ' '.repeat(9)                // 009-017
   r += '2'                          // 018 tipo inscrição CNPJ
   r += cnpj                         // 019-032 (14N)
-  // 033-052: código convênio (20A) — usa cc.convenio, senão info.convenio, senão agência+conta
-  r += A(cc.convenio || info.convenio || (N(cc.agencia, 5) + N(cc.conta, 12)), 20)  // 033-052
-  r += N(cc.agencia, 5)             // 053-057
-  r += A(cc.agencia_dv || ' ', 1)   // 058
-  r += N(cc.conta, 12)              // 059-070
-  r += A(cc.conta_dv || ' ', 1)     // 071
-  r += ' '                          // 072 DV ag/conta
-  r += empresa                      // 073-102
-  r += A(info.nome, 30)             // 103-132
-  r += ' '.repeat(10)               // 133-142
+  // 033-052: Uso Exclusivo CAIXA = zeros; outros = convênio/agência+conta
+  if (info.cod === '104') {
+    r += '0'.repeat(20)             // 033-052 Uso Exclusivo CAIXA (zeros)
+  } else {
+    r += A(cc.convenio || info.convenio || (N(cc.agencia, 5) + N(cc.conta, 12)), 20)
+  }
+  r += N(cc.agencia, 5)             // 053-057 agência
+  r += A(cc.agencia_dv || ' ', 1)   // 058 DV agência
+  // 059-073 diferem entre Caixa e demais:
+  // Caixa:  059-065 cedente(7) | 066-072 zeros(7) | 073 '0'
+  // Outros: 059-070 conta(12)  | 071 DV conta(1)  | 072 DV ag/conta(1)
+  if (info.cod === '104') {
+    r += N(cc.cedente || '0', 7)    // 059-065 Código do Beneficiário
+    r += '0'.repeat(7)              // 066-072 Uso Exclusivo CAIXA (zeros)
+    r += '0'                        // 073 Uso Exclusivo CAIXA (zero)
+    r += empresa                    // 074-103 nome empresa (30A)
+    r += A(info.nome, 30)           // 104-133 nome banco (30A)
+    r += ' '.repeat(9)              // 134-142 CNAB brancos (9A — 1 a menos por pos 073)
+  } else {
+    r += N(cc.conta, 12)            // 059-070 conta
+    r += A(cc.conta_dv || ' ', 1)   // 071 DV conta
+    r += ' '                        // 072 DV ag/conta
+    r += empresa                    // 073-102 nome empresa (30A)
+    r += A(info.nome, 30)           // 103-132 nome banco (30A)
+    r += ' '.repeat(10)             // 133-142 CNAB brancos (10A)
+  }
   r += '1'                          // 143 remessa
   r += fmtDataDDMMAAAA(hoje)        // 144-151
   r += fmtHoraHHMMSS(hoje)          // 152-157
   r += N(seqRemessa, 6)             // 158-163
-  r += (info.fileVer || '084')       // 164-166 versão layout (Caixa SIGCB='101', outros='084')
+  r += (info.fileVer || '084')       // 164-166 versão layout
   r += '00000'                      // 167-171 densidade
   r += ' '.repeat(20)               // 172-191 reserva banco
   // 192-211 reserva empresa / situação arquivo
@@ -644,17 +657,30 @@ function buildLotHeader240({ info, cnpj, empresa, cc, seqRemessa, hoje, lotVer }
   r += '1'                         // 008 tipo registro
   r += 'R'                         // 009 operação remessa
   r += '01'                        // 010-011 tipo serviço cobrança
-  r += '  '                        // 012-013 CNAB
+  r += '00'                        // 012-013 CNAB (Caixa exige '00', não brancos)
   r += lotVer                      // 014-016 versão layout lote
   r += ' '                         // 017 CNAB
   r += '2'                         // 018 tipo inscrição CNPJ
   r += '0' + cnpj                  // 019-033 (15N: '0' + 14-digit CNPJ)
-  r += A(cc.convenio || info.convenio || (N(cc.agencia, 5) + N(cc.conta, 12)), 20) // 034-053 convênio
-  r += N(cc.agencia, 5)            // 054-058 agência
-  r += A(cc.agencia_dv || ' ', 1)  // 059 DV agência
-  r += N(cc.conta, 12)             // 060-071 conta
-  r += A(cc.conta_dv || ' ', 1)    // 072 DV conta
-  r += ' '                         // 073 DV ag/conta = branco
+  // 034-073 diferem entre Caixa e demais:
+  // Caixa:  034-040 cedente(7) | 041-053 zeros(13) | 054-058 agência | 059 DV | 060-071 conta | 072 DV | 073 '0'
+  // Outros: 034-053 convênio(20) | 054-058 agência | 059 DV | 060-071 conta | 072 DV | 073 branco
+  if (info.cod === '104') {
+    r += N(cc.cedente || '0', 7)   // 034-040 Código do Beneficiário
+    r += '0'.repeat(13)            // 041-053 Uso Exclusivo CAIXA (zeros)
+    r += N(cc.agencia, 5)          // 054-058 agência
+    r += A(cc.agencia_dv || '0', 1)// 059 DV agência
+    r += N(cc.conta, 12)           // 060-071 conta
+    r += A(cc.conta_dv || '0', 1)  // 072 DV conta
+    r += '0'                       // 073 Uso Exclusivo CAIXA (zero, não branco)
+  } else {
+    r += A(cc.convenio || info.convenio || (N(cc.agencia, 5) + N(cc.conta, 12)), 20) // 034-053
+    r += N(cc.agencia, 5)          // 054-058 agência
+    r += A(cc.agencia_dv || ' ', 1)// 059 DV agência
+    r += N(cc.conta, 12)           // 060-071 conta
+    r += A(cc.conta_dv || ' ', 1)  // 072 DV conta
+    r += ' '                       // 073 DV ag/conta = branco
+  }
   r += empresa                     // 074-103 nome empresa (30A)
   r += ' '.repeat(40)              // 104-143 informação 1 = brancos
   r += ' '.repeat(40)              // 144-183 informação 2 = brancos
@@ -722,17 +748,29 @@ function buildSegP240({ info, cc, em, nn, seqLote, hoje, vencimento }) {
   r += '01'                        // 016-017 cód. movimento inclusão
   r += N(cc.agencia, 5)            // 018-022 agência
   r += A(cc.agencia_dv || ' ', 1)  // 023 DV ag
-  r += N(cc.conta, 12)             // 024-035 conta
-  r += A(cc.conta_dv || ' ', 1)    // 036 DV conta
-  r += ' '                         // 037 DV ag/conta
-  r += nn                          // 038-057 nosso número (20A)
-  // Caixa usa emissão '4' (empresa emite boleto pelo SIGCB), outros usam '2'
-  const emissaoBoleto = info.cod === '104' ? '4' : '2'
+  // 024-057 diferem entre Caixa SIGCB e demais:
+  // Caixa:  024-030 cedente(7) | 031-037 zeros(7) | 038-039 zeros(2) | 040 carteira(1) | 041-042 modal SIGCB '14'(2) | 043-057 identificação título(15)
+  // Outros: 024-035 conta(12) | 036 DV conta | 037 DV ag/conta | 038-057 nosso número(20)
+  if (info.cod === '104') {
+    const cedenteCode = N(cc.cedente || '0', 7)
+    const seqRaw2 = Number((em.numero_nfse || em.numero_dps || String(seqLote)).replace(/\D/g, '')) || seqLote
+    r += cedenteCode               // 024-030 Código do Beneficiário
+    r += '0'.repeat(7)             // 031-037 Uso Exclusivo CAIXA (zeros)
+    r += '00'                      // 038-039 Uso Exclusivo CAIXA Filler (zeros)
+    r += '1'                       // 040 Modalidade Cobrança = 1 (Simples)
+    r += '14'                      // 041-042 Modalidade SIGCB = 14
+    r += '0'.repeat(8) + '9' + N(seqRaw2, 6) // 043-057 Identificação do Título (15N): 8zeros + '9' + seq6
+  } else {
+    r += N(cc.conta, 12)           // 024-035 conta
+    r += A(cc.conta_dv || ' ', 1)  // 036 DV conta
+    r += ' '                       // 037 DV ag/conta
+    r += nn                        // 038-057 nosso número (20A)
+  }
   r += carteira                    // 058 carteira (1N)
   r += '1'                         // 059 tipo cadastramento (1=Cobrança Simples)
-  r += '1'                         // 060 tipo documento (default '1')
-  r += emissaoBoleto               // 061 emissão boleto (2=cliente emite; Caixa=4)
-  r += '2'                         // 062 distribuição boleto (2=cliente distribui)
+  r += '2'                         // 060 tipo documento (2=Duplicata Mercantil por Indicação)
+  r += '2'                         // 061 emissão boleto (2=cedente emite)
+  r += '0'                         // 062 distribuição boleto (0=sem distribuição pelo banco)
   r += nroDoc                      // 063-077 nº documento (15A, left-aligned)
   r += fmtDataDDMMAAAA(venc)       // 078-085 vencimento (8N)
   r += valor15                     // 086-100 valor nominal (15N, 2 dec implícitos)
