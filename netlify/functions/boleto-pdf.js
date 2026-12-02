@@ -356,6 +356,7 @@ function buildPdf(boletos) {
 
 function drawBoleto(doc, b) {
   if ((b.bankLabel || '').toUpperCase() === 'VIACREDI') return drawBoletoViacredi(doc, b)
+  if ((b.bankLabel || '').toUpperCase() === 'CAIXA')    return drawBoletoCaixa(doc, b)
   const PW   = 595.28
   const PH   = 841.89
   const ML   = 36, MR = 36
@@ -524,6 +525,250 @@ function drawBoleto(doc, b) {
      .text('↓  CORTE AQUI  ↓', ML + W / 2 - 30, bcY - 24, { width: 80, lineBreak: false })
 
   // Barcode
+  drawBarcodeITF(doc, b.barcode, ML + 8, bcY, W - 16, bcH)
+
+  // Linha digitável abaixo do barcode
+  doc.font('Courier').fontSize(10).fillColor(DGRAY)
+     .text(b.linhaDigitavel, ML, bcY + bcH + 6, { width: W, align: 'center', lineBreak: false })
+}
+
+// ══════════════════════════════════════════════════════════
+//  PDF — layout boleto Caixa Econômica Federal (104)
+// ══════════════════════════════════════════════════════════
+
+function drawBoletoCaixa(doc, b) {
+  const PW   = 595.28
+  const PH   = 841.89
+  const ML   = 36, MR = 36
+  const W    = PW - ML - MR
+
+  const BLUE  = '#004A96'
+  const DGRAY = '#333333'
+  const GRAY  = '#666666'
+  const LGRAY = '#BBBBBB'
+
+  function hline(y, color = LGRAY, lw = 0.4) {
+    doc.moveTo(ML, y).lineTo(ML + W, y).strokeColor(color).lineWidth(lw).stroke()
+  }
+  function vline(x, y1, y2, color = LGRAY, lw = 0.4) {
+    doc.moveTo(x, y1).lineTo(x, y2).strokeColor(color).lineWidth(lw).stroke()
+  }
+  function lbl(txt, x, y, w) {
+    doc.font('Helvetica').fontSize(6).fillColor(GRAY)
+       .text(txt, x, y, { width: w, lineBreak: false })
+  }
+  function val8(txt, x, y, w, bold = false) {
+    doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8).fillColor(DGRAY)
+       .text(String(txt || ''), x, y, { width: w, lineBreak: false })
+  }
+
+  let y = 36
+
+  // ── ROW A: CABEÇALHO ──────────────────────────────────────
+  const HDR_H  = 32
+  const LOGO_W = 150
+  const CODE_W = 60
+
+  doc.rect(ML, y, LOGO_W, HDR_H).fill('#FFFFFF')
+  doc.rect(ML + LOGO_W, y, W - LOGO_W, HDR_H).fill(BLUE)
+
+  // "CAIXA" em azul no painel branco
+  doc.font('Helvetica-Bold').fontSize(13).fillColor(BLUE)
+     .text('CAIXA', ML + 8, y + 9, { width: LOGO_W - 16, lineBreak: false })
+
+  // Separadores verticais
+  doc.moveTo(ML + LOGO_W, y).lineTo(ML + LOGO_W, y + HDR_H)
+     .strokeColor('#CCCCCC').lineWidth(0.6).stroke()
+  doc.moveTo(ML + LOGO_W + CODE_W, y).lineTo(ML + LOGO_W + CODE_W, y + HDR_H)
+     .strokeColor('rgba(255,255,255,0.4)').lineWidth(0.6).stroke()
+
+  // Código do banco (branco)
+  doc.font('Helvetica-Bold').fontSize(11).fillColor('#FFFFFF')
+     .text('104-0', ML + LOGO_W + 2, y + 11, { width: CODE_W - 4, align: 'center', lineBreak: false })
+
+  // Linha digitável (branca, à direita)
+  const ldX = ML + LOGO_W + CODE_W + 6
+  const ldW = W - LOGO_W - CODE_W - 10
+  doc.font('Courier-Bold').fontSize(9.5).fillColor('#FFFFFF')
+     .text(b.linhaDigitavel, ldX, y + 11, { width: ldW, align: 'right', lineBreak: false })
+
+  y += HDR_H + 2
+  hline(y, BLUE, 0.8)
+  y += 4
+
+  // ── ROW B: LOCAL DE PAGAMENTO / VENCIMENTO ────────────────
+  const VCOL = 90
+  lbl('LOCAL DE PAGAMENTO', ML + 2, y, W - VCOL - 8)
+  lbl('VENCIMENTO', ML + W - VCOL + 2, y, VCOL - 4)
+  vline(ML + W - VCOL, y, y + 22, LGRAY)
+  y += 7
+  val8('EM TODA A REDE BANCÁRIA E SEUS CORRESPONDENTES ATÉ O VALOR LIMITE', ML + 2, y, W - VCOL - 8)
+  val8(b.vencimento, ML + W - VCOL + 2, y, VCOL - 4, true)
+  y += 15
+  hline(y); y += 4
+
+  // ── ROW C: BENEFICIÁRIO | CNPJ/CPF | AGÊNCIA/CÓD BENEFICIÁRIO ──
+  const c_cnpj = 110
+  const c_ag   = 120
+  const c_ben  = W - c_cnpj - c_ag
+  lbl('BENEFICIÁRIO', ML + 2, y, c_ben - 4)
+  lbl('CNPJ/CPF', ML + c_ben + 2, y, c_cnpj - 4)
+  lbl('AGÊNCIA / CÓDIGO DO BENEFICIÁRIO', ML + c_ben + c_cnpj + 2, y, c_ag - 4)
+  vline(ML + c_ben, y, y + 22, LGRAY)
+  vline(ML + c_ben + c_cnpj, y, y + 22, LGRAY)
+  y += 7
+  doc.font('Helvetica-Bold').fontSize(8.5).fillColor(DGRAY)
+     .text(b.beneficiario, ML + 2, y, { width: c_ben - 4, lineBreak: false })
+  val8(fmtCnpj(b.cnpj), ML + c_ben + 2, y, c_cnpj - 4)
+  val8(b.agenciaValue, ML + c_ben + c_cnpj + 2, y, c_ag - 4)
+  y += 15
+  hline(y); y += 4
+
+  // ── ROW D: DATA DOC | Nº DOC | ESPÉCIE | ACEITE | DATA PROC | NOSSO NÚMERO ──
+  const d1 = W * 0.13  // Data documento
+  const d2 = W * 0.16  // Nº do documento
+  const d3 = W * 0.09  // Espécie doc
+  const d4 = W * 0.08  // Aceite
+  const d5 = W * 0.14  // Data processamento
+  const d6 = W - d1 - d2 - d3 - d4 - d5  // Nosso número
+
+  let rx = ML
+  lbl('DATA DO DOCUMENTO',   rx + 2, y, d1 - 4); rx += d1; vline(ML + d1, y, y + 24)
+  lbl('Nº DO DOCUMENTO',     rx + 2, y, d2 - 4); rx += d2; vline(ML + d1 + d2, y, y + 24)
+  lbl('ESPÉCIE DOC.',        rx + 2, y, d3 - 4); rx += d3; vline(ML + d1 + d2 + d3, y, y + 24)
+  lbl('ACEITE',              rx + 2, y, d4 - 4); rx += d4; vline(ML + d1 + d2 + d3 + d4, y, y + 24)
+  lbl('DATA DO PROCESSAMENTO', rx + 2, y, d5 - 4); rx += d5; vline(ML + d1 + d2 + d3 + d4 + d5, y, y + 24)
+  lbl('NOSSO NÚMERO',        rx + 2, y, d6 - 4)
+
+  y += 7; rx = ML
+  val8(b.dataDocumento, rx + 2, y, d1 - 4); rx += d1
+  val8(b.numeroDocumento || '', rx + 2, y, d2 - 4); rx += d2
+  val8('DS', rx + 2, y, d3 - 4); rx += d3
+  val8('N', rx + 2, y, d4 - 4); rx += d4
+  val8(b.dataDocumento, rx + 2, y, d5 - 4); rx += d5
+  val8(b.nossoNumeroFmt, rx + 2, y, d6 - 4, true)
+  y += 17
+  hline(y); y += 4
+
+  // ── ROW E: USO DO BANCO | CARTEIRA | ESPÉCIE MOEDA | QTDE | xVALOR | =VALOR DOC ──
+  const e1 = W * 0.16  // Uso do banco
+  const e2 = W * 0.11  // Carteira
+  const e3 = W * 0.12  // Espécie moeda
+  const e4 = W * 0.12  // Qtde moeda
+  const e5 = W * 0.15  // (x) Valor
+  const e6 = W - e1 - e2 - e3 - e4 - e5  // (=) Valor do documento
+
+  rx = ML
+  let xe = ML
+  lbl('USO DO BANCO',          rx + 2, y, e1 - 4); rx += e1; xe += e1; vline(xe, y, y + 24)
+  lbl('CARTEIRA',              rx + 2, y, e2 - 4); rx += e2; xe += e2; vline(xe, y, y + 24)
+  lbl('ESPÉCIE MOEDA',         rx + 2, y, e3 - 4); rx += e3; xe += e3; vline(xe, y, y + 24)
+  lbl('QUANTIDADE MOEDA',      rx + 2, y, e4 - 4); rx += e4; xe += e4; vline(xe, y, y + 24)
+  lbl('(x) VALOR',             rx + 2, y, e5 - 4); rx += e5; xe += e5; vline(xe, y, y + 24)
+  lbl('(=) VALOR DO DOCUMENTO', rx + 2, y, e6 - 4)
+
+  y += 7; rx = ML
+  val8('', rx + 2, y, e1 - 4); rx += e1
+  val8(b.carteira || 'RG', rx + 2, y, e2 - 4); rx += e2
+  val8('R$', rx + 2, y, e3 - 4); rx += e3
+  val8('', rx + 2, y, e4 - 4); rx += e4
+  val8('', rx + 2, y, e5 - 4); rx += e5
+  val8(`R$ ${fmtMoney(b.valor)}`, rx + 2, y, e6 - 4, true)
+  y += 17
+  hline(y); y += 4
+
+  // ── ROWS F–H: INSTRUÇÕES (esquerda) | FINANCEIRO (direita) ──
+  const RVAL = W * 0.33
+  const LINS = W - RVAL
+  const rvX  = ML + LINS
+
+  // Renderiza coluna direita (financeiro) primeiro para saber altura
+  let rvy = y
+  const drawRightFinanceiro = () => {
+    // Desconto / Abatimento
+    lbl('(-) DESCONTO / ABATIMENTO', rvX + 2, rvy, RVAL - 4)
+    rvy += 7
+    val8('', rvX + 2, rvy, RVAL - 4)
+    rvy += 15
+    hline(rvy)
+    rvy += 4
+    // Juros / Multa
+    lbl('(+) JUROS / MULTA', rvX + 2, rvy, RVAL - 4)
+    rvy += 7
+    val8('', rvX + 2, rvy, RVAL - 4)
+    rvy += 15
+    hline(rvy)
+    rvy += 4
+    // Valor Cobrado
+    lbl('(=) VALOR COBRADO', rvX + 2, rvy, RVAL - 4)
+    rvy += 7
+    val8('', rvX + 2, rvy, RVAL - 4, true)
+    rvy += 15
+    hline(rvy)
+    rvy += 4
+  }
+  drawRightFinanceiro()
+
+  // Coluna esquerda (instruções)
+  const insStartY = y
+  lbl('INSTRUÇÕES (Texto de responsabilidade do Beneficiário)', ML + 2, y, LINS - 8)
+  y += 8
+  if (b.instrucoes) {
+    doc.font('Helvetica').fontSize(7.5).fillColor(DGRAY)
+       .text(b.instrucoes, ML + 2, y, { width: LINS - 10, lineBreak: true })
+    y = doc.y + 4
+  } else {
+    y += 20
+  }
+
+  // Garantir que y chegue ao fim da coluna direita
+  if (y < rvy) y = rvy
+
+  // Linha vertical separando instruções do financeiro
+  vline(rvX, insStartY, y, LGRAY)
+
+  hline(y, BLUE, 0.6); y += 6
+
+  // ── ROW I: PAGADOR ──────────────────────────────────────────
+  lbl('PAGADOR', ML + 2, y, W * 0.5)
+  lbl('CPF/CNPJ', ML + W * 0.5 + 4, y, W * 0.5 - 4)
+  y += 8
+  doc.font('Helvetica-Bold').fontSize(8.5).fillColor(DGRAY)
+     .text(b.sacado, ML + 2, y, { width: W * 0.5, lineBreak: false })
+  doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
+     .text(fmtCnpj(b.sacadoCpf || ''), ML + W * 0.5 + 4, y, { width: W * 0.5 - 4, lineBreak: false })
+  if (b.sacadoEndereco) {
+    y += 11
+    doc.font('Helvetica').fontSize(7.5).fillColor(DGRAY)
+       .text(b.sacadoEndereco, ML + 2, y, { width: W * 0.75, lineBreak: false })
+  }
+  y += 12
+
+  // Sacador/Avalista
+  lbl('SACADOR/AVALISTA', ML + 2, y, W * 0.65)
+  y += 7
+  doc.font('Helvetica').fontSize(7.5).fillColor(DGRAY)
+     .text('', ML + 2, y, { width: W * 0.75, lineBreak: false })
+  y += 10
+
+  hline(y, BLUE, 0.8)
+
+  // ── CÓDIGO DE BARRAS (posição fixa no rodapé) ──────────────
+  const bcY = PH - 110
+  const bcH = 55
+
+  // Linha de corte tracejada
+  doc.moveTo(ML, bcY - 14).lineTo(ML + W, bcY - 14)
+     .strokeColor(LGRAY).lineWidth(0.5).dash(4, { space: 4 }).stroke()
+  doc.undash()
+  doc.font('Helvetica').fontSize(6).fillColor(GRAY)
+     .text('↓  CORTE AQUI  ↓', ML + W / 2 - 30, bcY - 24, { width: 80, lineBreak: false })
+
+  // Autenticação Mecânica / Ficha de Compensação
+  doc.font('Helvetica').fontSize(7).fillColor(GRAY)
+     .text('Autenticação Mecânica / Ficha de Compensação', ML, bcY - 8, { width: W, align: 'right', lineBreak: false })
+
+  // Código de barras ITF-25
   drawBarcodeITF(doc, b.barcode, ML + 8, bcY, W - 16, bcH)
 
   // Linha digitável abaixo do barcode
@@ -1091,6 +1336,7 @@ async function handle(event) {
       agenciaValue   = `${N(cc.agencia || '0', 4)} / ${cedenteCode}`
       bankCode       = '104-0'
       bankLabel      = 'CAIXA'
+      numeroDocumento = String(seq)
       bankLogoUri    = null
       bankLogoW      = 0
       bankLogoH      = 0
