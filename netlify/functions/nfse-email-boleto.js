@@ -134,7 +134,7 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
     '{{mes}}':        mesNome,
     '{{ano}}':        ano              || '',
     '{{imovel}}':     cobData.property || '',
-    '{{valor}}':      'R$ ' + (parseFloat(cobData.totalValue || 0).toFixed(2)).replace('.', ','),
+    '{{valor}}':      'R$ ' + (parseFloat(cobData.totalValue || 0).toFixed(2)).replace('.', ',') + (vencimentoFmt ? `\n📅 Vencimento: ${vencimentoFmt}` : ''),
     '{{empresa}}':    p.company_name   || fromName,
     '{{vencimento}}': vencimentoFmt,
     '{{link_boleto}}': '',
