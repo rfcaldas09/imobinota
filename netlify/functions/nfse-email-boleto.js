@@ -83,6 +83,7 @@ async function handle(event) {
     } catch (_) {}
   }
   if (em.discriminacao_servico) cobData.discriminacao = em.discriminacao_servico
+  if (em.vencimento_boleto)    cobData.vencimento    = em.vencimento_boleto
 
   // ── 4. Gera PDF da NFS-e ─────────────────────────────────────
   const fields = extrairCamposPdf(em.xml_nfse || '', cobData, p)
@@ -119,6 +120,14 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
   const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
   const mesNome = meses[parseInt(mesNum || '1', 10) - 1] || mesNum || ''
 
+  // Formata vencimento YYYY-MM-DD → DD/MM/YYYY
+  const fmtDate = d => {
+    if (!d) return ''
+    const [y, m, day] = String(d).slice(0, 10).split('-')
+    return `${day}/${m}/${y}`
+  }
+  const vencimentoFmt = fmtDate(cobData.vencimento)
+
   const vars = {
     '{{cliente}}':    cobData.tenant   || '',
     '{{inquilino}}':  cobData.tenant   || '',
@@ -127,7 +136,7 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
     '{{imovel}}':     cobData.property || '',
     '{{valor}}':      'R$ ' + (parseFloat(cobData.totalValue || 0).toFixed(2)).replace('.', ','),
     '{{empresa}}':    p.company_name   || fromName,
-    '{{vencimento}}': '',
+    '{{vencimento}}': vencimentoFmt,
     '{{link_boleto}}': '',
     '{{nfse_numero}}': String(numeroNfse || ''),
     '{{pix_codigo}}':  pixBrCode || '',
@@ -137,9 +146,14 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
   const bodyFinal    = applyVars(bodyTpl)
 
   // Bloco HTML extra com chave PIX (inserido após o corpo se houver pixBrCode)
+  const valorFmt = 'R$ ' + (parseFloat(cobData.totalValue || 0).toFixed(2)).replace('.', ',')
   const pixHtmlBlock = pixBrCode
     ? `<div style="margin-top:20px;padding:16px;background:#f0f4ff;border:1px solid #c7d2fe;border-radius:8px;font-family:sans-serif">
         <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#3730a3">💸 Pagamento via PIX</p>
+        <table style="margin:0 0 10px;font-size:12px;color:#4b5563;border-collapse:collapse">
+          <tr><td style="padding:2px 12px 2px 0;font-weight:600">Valor:</td><td>${valorFmt}</td></tr>
+          ${vencimentoFmt ? `<tr><td style="padding:2px 12px 2px 0;font-weight:600">Vencimento:</td><td>${vencimentoFmt}</td></tr>` : ''}
+        </table>
         <p style="margin:0 0 6px;font-size:12px;color:#4b5563">Use a chave PIX abaixo para realizar o pagamento pelo seu aplicativo de banco:</p>
         <div style="background:#fff;border:1px solid #e0e7ff;border-radius:6px;padding:10px;word-break:break-all;font-family:monospace;font-size:12px;color:#1e1b4b;user-select:all">
           ${pixBrCode}
@@ -149,7 +163,7 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
 
   const bodyHtml     = bodyFinal.replace(/\n/g, '<br>') + pixHtmlBlock
   const bodyFinalTxt = pixBrCode
-    ? bodyFinal + `\n\nPagamento via PIX — Chave PIX:\n${pixBrCode}`
+    ? bodyFinal + `\n\nPagamento via PIX\nValor: ${valorFmt}${vencimentoFmt ? `\nVencimento: ${vencimentoFmt}` : ''}\nChave PIX:\n${pixBrCode}`
     : bodyFinal
 
   const rawEmail = homologacao ? (replyTo || cobData.email || '') : (cobData.email || '')

@@ -993,6 +993,12 @@ async function enviarEmailNfse({ profile: p, cobData, numeroNfse, nfseXml, homol
   const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
   const mesNome = meses[parseInt(mesNum || '1', 10) - 1] || mesNum || ''
 
+  const fmtDate = d => {
+    if (!d) return ''
+    const [y, m, day] = String(d).slice(0, 10).split('-')
+    return `${day}/${m}/${y}`
+  }
+
   const vars = {
     '{{cliente}}':   cobData.tenant    || '',
     '{{inquilino}}': cobData.tenant    || '',
@@ -1001,7 +1007,7 @@ async function enviarEmailNfse({ profile: p, cobData, numeroNfse, nfseXml, homol
     '{{imovel}}':    cobData.property  || '',
     '{{valor}}':     'R$ ' + (parseFloat(cobData.totalValue || 0).toFixed(2)).replace('.', ','),
     '{{empresa}}':   p.company_name    || fromName,
-    '{{vencimento}}': '',
+    '{{vencimento}}': fmtDate(cobData.vencimento_boleto),
     '{{link_boleto}}': '',
     '{{nfse_numero}}': numeroNfse      || '',
   }
