@@ -71,10 +71,15 @@ async function handle(event) {
       if (ctr) { cobData.property = ctr.imovel || '' }
     }
   }
-  if (!cobData.email && em.cob_data_json) {
+  // Overlay com dados do cob_data_json — mantém paridade com nfse-pdf.js
+  if (em.cob_data_json) {
     try {
       const cd = typeof em.cob_data_json === 'string' ? JSON.parse(em.cob_data_json) : em.cob_data_json
-      if (cd.email) cobData.email = cd.email
+      if (!cobData.cpf   && cd.cpf)   cobData.cpf       = cd.cpf
+      if (!cobData.email && cd.email) cobData.email      = cd.email
+      if (cd.tomadorEnd)              cobData.tomadorEnd = cd.tomadorEnd
+      if (cd.ibsCbs)                  cobData.ibsCbs     = cd.ibsCbs
+      if (cd.retencoes)               cobData.retencoes  = cd.retencoes
     } catch (_) {}
   }
   if (em.discriminacao_servico) cobData.discriminacao = em.discriminacao_servico
