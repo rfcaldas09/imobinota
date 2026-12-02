@@ -2434,6 +2434,40 @@ export default function Contratos() {
       setEditing(null)
       setIsRenewal(false)
       toast(`Contrato de ${data.tenant} atualizado!`, 'success')
+      // Atualização otimista: evita race condition quando o usuário clica na linha
+      // antes de load() concluir, o que causava endereço antigo no PDF da NFS-e
+      setContracts(prev => prev.map(c => c.id !== data.id ? c : {
+        ...c,
+        property:               data.property,
+        value:                  data.value,
+        seguroFinanceiro:       data.seguroFinanceiro,
+        seguroIncendio:         data.seguroIncendio,
+        iptu:                   data.iptu,
+        dueDay:                 data.dueDay,
+        start:                  data.start,
+        end:                    data.end,
+        tenant:                 data.tenant,
+        tomaLogradouro:         data.tomaLogradouro     || '',
+        tomaNumero:             data.tomaNumero         || '',
+        tamaBairro:             data.tamaBairro         || '',
+        tamaCep:                data.tamaCep            || '',
+        tamaCodMun:             data.tamaCodMun         || '',
+        tamaMunNome:            data.tamaMunNome        || '',
+        codServicoLc116:        data.codServicoLc116    || '',
+        discriminacaoServico:   data.discriminacaoServico || '',
+        solicitarDiscriminacaoMensal: !!data.solicitarDiscriminacaoMensal,
+        issRetido:              !!data.issRetido,
+        pIRRF:                  data.pIRRF   || '',
+        pCSLL:                  data.pCSLL   || '',
+        pCOFINS:                data.pCOFINS || '',
+        pPIS:                   data.pPIS    || '',
+        pINSS:                  data.pINSS   || '',
+        numContrato:            data.numContrato     || '',
+        situacaoLocacao:        data.situacaoLocacao || 'Andamento',
+        sitImovel:              data.sitImovel       || '',
+        obsContrato:            data.obsContrato     || '',
+        status:                 data.status,
+      }))
       load()
       // Sincroniza valor do plano Stripe em background (caso A1 tenha mudado)
       fetch('/.netlify/functions/stripe-sync-plan', {
