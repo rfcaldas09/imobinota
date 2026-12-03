@@ -1723,7 +1723,7 @@ export default function Config() {
                     <div className="col-span-2">
                       <Row label="Agência">
                         <Inp value={cnabForm.agencia || ''} onChange={e => cnabFormSet('agencia', e.target.value.replace(/\D/g, '').slice(0, 5))}
-                          onBlur={() => { if (cnabForm.agencia) cnabFormSet('agencia', cnabForm.agencia.padStart(5, '0')) }}
+                          onBlur={() => {}}
                           placeholder="12345" mono />
                       </Row>
                     </div>
