@@ -620,9 +620,8 @@ export default function Landing() {
                 <span className="text-4xl font-black text-slate-900">R$ 197</span>
                 <span className="text-slate-400 text-sm mb-1">/mês</span>
               </div>
-              <p className="text-xs text-slate-400 mb-5">+ R$2,99 por cobrança paga</p>
               <ul className="space-y-3 mb-8 text-sm text-slate-600">
-                {['Até 50 contratos ativos','Emissão de cobrança via PIX','NFS-e integrado (API Nacional)','Envio de e-mails automático','Dashboard e relatórios','Suporte por e-mail'].map(f => (
+                {['Até 50 contratos ativos','Emissão de boletos e remessas','Emissão de cobrança via PIX','NFS-e integrado (API Nacional)','Envio de e-mails automático','Dashboard e relatórios','Suporte por e-mail'].map(f => (
                   <li key={f} className="flex items-center gap-2"><span className="text-emerald-500 font-bold">✓</span> {f}</li>
                 ))}
               </ul>
@@ -639,7 +638,6 @@ export default function Landing() {
                 <span className="text-4xl font-black text-white">R$ 297</span>
                 <span className="text-indigo-300 text-sm mb-1">/mês</span>
               </div>
-              <p className="text-xs text-indigo-300 mb-5">+ R$2,99 por cobrança paga</p>
               <ul className="space-y-3 mb-8 text-sm text-indigo-100">
                 {['Tudo do Essencial','Contratos ilimitados','Suporte prioritário via WhatsApp'].map(f => (
                   <li key={f} className="flex items-center gap-2"><span className="text-amber-400 font-bold">✓</span> {f}</li>

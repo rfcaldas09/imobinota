@@ -12,7 +12,7 @@ const PLANS = {
     color:    'indigo',
     features: [
       'Até 50 contratos ativos',
-      'R$ 1,85 por cobrança paga',
+      'Emissão de boletos e remessas',
       'Emissão e envio de cobrança via PIX',
       'NFS-e integrado (API Nacional)',
       'Envio de e-mails automático',
@@ -28,7 +28,6 @@ const PLANS = {
     features: [
       'Tudo do Essencial',
       'Contratos ilimitados',
-      'R$ 1,85 por cobrança paga',
       'Suporte prioritário via WhatsApp',
     ],
   },
