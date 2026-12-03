@@ -660,7 +660,7 @@ function drawBoletoCaixa(doc, b) {
   const d2 = W * 0.16  // Nº do documento
   const d3 = W * 0.09  // Espécie doc
   const d4 = W * 0.08  // Aceite
-  const d5 = W * 0.16  // Data processamento (ampliado para caber label sem quebrar)
+  const d5 = W * 0.18  // Data processamento (ampliado para caber label sem quebrar)
   const d6 = W - d1 - d2 - d3 - d4 - d5  // Nosso número
 
   let rx = ML
