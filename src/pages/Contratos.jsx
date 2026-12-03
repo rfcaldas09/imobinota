@@ -1327,6 +1327,8 @@ function DocModal({ type, contract: c, onClose, onToast }) {
   // Configuração do provedor NFS-e do usuário
   const [nfseProvedor, setNfseProvedor]         = useState('sefin')
   const [focusHomologacao, setFocusHomologacao] = useState(false)
+  // Toggle local de homologação — só para provedor Nacional (sefin); Focus usa flag global do perfil
+  const [homologacaoLocal, setHomologacaoLocal] = useState(false)
 
   // Opção de pagamento junto à NFS-e: 'boleto' | 'pix' | 'none'
   const [pagamentoOpcao, setPagamentoOpcao] = useState('boleto_sem_cnab')
@@ -1417,7 +1419,7 @@ function DocModal({ type, contract: c, onClose, onToast }) {
         headers: { 'Content-Type': 'application/json', ...(jwt ? { 'Authorization': `Bearer ${jwt}` } : {}) },
         body: JSON.stringify({
           userId: user.id, cobId: null, cobData,
-          homologacao: nfseProvedor === 'focus' ? focusHomologacao : false,
+          homologacao: nfseProvedor === 'focus' ? focusHomologacao : homologacaoLocal,
           skipEmail: pagamentoOpcao !== 'none', // email será enviado depois com boleto ou pix
         }),
       })
@@ -1606,6 +1608,31 @@ function DocModal({ type, contract: c, onClose, onToast }) {
                 <div className="mt-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-xs text-emerald-700">
                   ✅ Cobrança registrada para <strong>{mesLabel(mesRef)}</strong>. Envio de e-mail disponível em breve.
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Toggle homologação — apenas NFS-e Nacional (Focus usa flag global do perfil) */}
+          {!isBoleto && nfseProvedor !== 'focus' && !nfseResult?.ok && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={() => setHomologacaoLocal(v => !v)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-medium transition-colors ${
+                  homologacaoLocal
+                    ? 'bg-amber-50 border-amber-300 text-amber-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span className={`w-9 h-5 rounded-full relative shrink-0 transition-colors ${homologacaoLocal ? 'bg-amber-400' : 'bg-slate-300'}`}>
+                  <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${homologacaoLocal ? 'translate-x-4' : 'translate-x-0.5'}`}/>
+                </span>
+                {homologacaoLocal ? '⚠️ Homologação (teste)' : '✅ Transmitir oficialmente'}
+              </button>
+              {homologacaoLocal && (
+                <p className="text-xs text-amber-600 mt-1 px-1">
+                  Nota enviada ao ambiente de teste da SEFIN — sem validade fiscal. E-mail irá apenas para o prestador.
+                </p>
               )}
             </div>
           )}

@@ -512,13 +512,23 @@ function drawBoleto(doc, b) {
   hline(y); y += 4
 
   // ── SACADO (PAGADOR) ──────────────────────────────────────
-  lbl('PAGADOR', ML + 2, y, W * 0.65)
-  lbl('CPF/CNPJ', ML + W * 0.67, y, W * 0.33)
+  const rPNome = W * 0.55
+  const rPCpf  = W * 0.20
+  const rPUf   = W * 0.07
+  const rPCep  = W - rPNome - rPCpf - rPUf
+  lbl('PAGADOR',   ML + 2, y, rPNome - 4)
+  lbl('CPF/CNPJ',  ML + rPNome + 4, y, rPCpf - 8)
+  lbl('UF',        ML + rPNome + rPCpf + 4, y, rPUf - 4)
+  lbl('CEP',       ML + rPNome + rPCpf + rPUf + 4, y, rPCep - 4)
   y += 8
   doc.font('Helvetica-Bold').fontSize(8.5).fillColor(DGRAY)
-     .text(b.sacado, ML + 2, y, { width: W * 0.65, lineBreak: false })
+     .text(b.sacado, ML + 2, y, { width: rPNome - 4, lineBreak: false })
   doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
-     .text(fmtCnpj(b.sacadoCpf || ''), ML + W * 0.67, y, { width: W * 0.33, lineBreak: false })
+     .text(fmtCnpj(b.sacadoCpf || ''), ML + rPNome + 4, y, { width: rPCpf - 8, lineBreak: false })
+  doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
+     .text(b.sacadoUf || '', ML + rPNome + rPCpf + 4, y, { width: rPUf - 4, lineBreak: false })
+  doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
+     .text(b.sacadoCep || '', ML + rPNome + rPCpf + rPUf + 4, y, { width: rPCep - 4, lineBreak: false })
   if (b.sacadoEndereco) {
     y += 11
     doc.font('Helvetica').fontSize(7.5).fillColor(DGRAY)
@@ -607,11 +617,11 @@ function drawBoletoCaixa(doc, b) {
   doc.font('Helvetica-Bold').fontSize(11).fillColor('#FFFFFF')
      .text('104-0', ML + LOGO_W + 2, y + 11, { width: CODE_W - 4, align: 'center', lineBreak: false })
 
-  // Linha digitável (branca, à direita)
+  // Linha digitável (branca, à direita) — fonte 8.5 para evitar quebra de linha
   const ldX = ML + LOGO_W + CODE_W + 6
   const ldW = W - LOGO_W - CODE_W - 10
-  doc.font('Courier-Bold').fontSize(9.5).fillColor('#FFFFFF')
-     .text(b.linhaDigitavel, ldX, y + 11, { width: ldW, align: 'right', lineBreak: false })
+  doc.font('Courier-Bold').fontSize(8.5).fillColor('#FFFFFF')
+     .text(b.linhaDigitavel, ldX, y + 13, { width: ldW, align: 'right', lineBreak: false })
 
   y += HDR_H + 2
   hline(y, BLUE, 0.8)
@@ -646,11 +656,11 @@ function drawBoletoCaixa(doc, b) {
   hline(y); y += 4
 
   // ── ROW D: DATA DOC | Nº DOC | ESPÉCIE | ACEITE | DATA PROC | NOSSO NÚMERO ──
-  const d1 = W * 0.13  // Data documento
+  const d1 = W * 0.15  // Data documento (ampliado para caber label sem quebrar)
   const d2 = W * 0.16  // Nº do documento
   const d3 = W * 0.09  // Espécie doc
   const d4 = W * 0.08  // Aceite
-  const d5 = W * 0.14  // Data processamento
+  const d5 = W * 0.16  // Data processamento (ampliado para caber label sem quebrar)
   const d6 = W - d1 - d2 - d3 - d4 - d5  // Nosso número
 
   let rx = ML
@@ -705,27 +715,31 @@ function drawBoletoCaixa(doc, b) {
 
   // Renderiza coluna direita (financeiro) primeiro para saber altura
   let rvy = y
+  // rhline: linha horizontal só na coluna direita (evita cortar INSTRUÇÕES à esquerda)
+  const rhline = (y2, color = LGRAY, lw = 0.3) => {
+    doc.moveTo(rvX, y2).lineTo(ML + W, y2).strokeColor(color).lineWidth(lw).stroke()
+  }
   const drawRightFinanceiro = () => {
     // Desconto / Abatimento
     lbl('(-) DESCONTO / ABATIMENTO', rvX + 2, rvy, RVAL - 4)
     rvy += 7
     val8('', rvX + 2, rvy, RVAL - 4)
     rvy += 15
-    hline(rvy)
+    rhline(rvy)
     rvy += 4
     // Juros / Multa
     lbl('(+) JUROS / MULTA', rvX + 2, rvy, RVAL - 4)
     rvy += 7
     val8('', rvX + 2, rvy, RVAL - 4)
     rvy += 15
-    hline(rvy)
+    rhline(rvy)
     rvy += 4
     // Valor Cobrado
     lbl('(=) VALOR COBRADO', rvX + 2, rvy, RVAL - 4)
     rvy += 7
     val8('', rvX + 2, rvy, RVAL - 4, true)
     rvy += 15
-    hline(rvy)
+    rhline(rvy)
     rvy += 4
   }
   drawRightFinanceiro()
@@ -751,13 +765,24 @@ function drawBoletoCaixa(doc, b) {
   hline(y, BLUE, 0.6); y += 6
 
   // ── ROW I: PAGADOR ──────────────────────────────────────────
-  lbl('PAGADOR', ML + 2, y, W * 0.5)
-  lbl('CPF/CNPJ', ML + W * 0.5 + 4, y, W * 0.5 - 4)
+  // Layout: Nome (esquerda, 55%) | CPF/CNPJ (dir, 20%) | UF (dir, 7%) | CEP (dir, 18%)
+  const pNome = W * 0.55
+  const pCpf  = W * 0.20
+  const pUf   = W * 0.07
+  const pCep  = W - pNome - pCpf - pUf
+  lbl('PAGADOR',   ML + 2, y, pNome - 4)
+  lbl('CPF/CNPJ',  ML + pNome + 4, y, pCpf - 8)
+  lbl('UF',        ML + pNome + pCpf + 4, y, pUf - 4)
+  lbl('CEP',       ML + pNome + pCpf + pUf + 4, y, pCep - 4)
   y += 8
   doc.font('Helvetica-Bold').fontSize(8.5).fillColor(DGRAY)
-     .text(b.sacado, ML + 2, y, { width: W * 0.5, lineBreak: false })
+     .text(b.sacado, ML + 2, y, { width: pNome - 4, lineBreak: false })
   doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
-     .text(fmtCnpj(b.sacadoCpf || ''), ML + W * 0.5 + 4, y, { width: W * 0.5 - 4, lineBreak: false })
+     .text(fmtCnpj(b.sacadoCpf || ''), ML + pNome + 4, y, { width: pCpf - 8, lineBreak: false })
+  doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
+     .text(b.sacadoUf || '', ML + pNome + pCpf + 4, y, { width: pUf - 4, lineBreak: false })
+  doc.font('Helvetica').fontSize(8).fillColor(DGRAY)
+     .text(b.sacadoCep || '', ML + pNome + pCpf + pUf + 4, y, { width: pCep - 4, lineBreak: false })
   if (b.sacadoEndereco) {
     y += 11
     doc.font('Helvetica').fontSize(7.5).fillColor(DGRAY)
@@ -1404,6 +1429,18 @@ async function handle(event) {
       sacado,
       sacadoCpf:       cob.cpf || '',
       sacadoEndereco:  cob.property || cob.endereco || '',
+      sacadoCep:       cob.tamaCep || cob.tomadorEnd?.cep || '',
+      sacadoUf: (() => {
+        // Deriva UF a partir dos 2 primeiros dígitos do código IBGE do município
+        const ibgeUf = {
+          '11':'RO','12':'AC','13':'AM','14':'RR','15':'PA','16':'AP','17':'TO',
+          '21':'MA','22':'PI','23':'CE','24':'RN','25':'PB','26':'PE','27':'AL','28':'SE','29':'BA',
+          '31':'MG','32':'ES','33':'RJ','35':'SP',
+          '41':'PR','42':'SC','43':'RS',
+          '50':'MS','51':'MT','52':'GO','53':'DF',
+        }
+        return ibgeUf[String(cob.tamaCodMun || '').slice(0,2)] || cob.tomadorEnd?.uf || ''
+      })(),
       instrucoes: cc.instrucao || (() => {
         const linhas = []
         if (cc.mora_cod && cc.mora_cod !== '3') {
