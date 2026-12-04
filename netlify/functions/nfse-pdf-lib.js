@@ -425,14 +425,16 @@ function renderPage(doc, f, qrBuf) {
   const linkConsulta = f.linkNfse || 'https://www.nfse.gov.br/consultapublica'
   doc.font('Helvetica-Bold').fontSize(6.5).fillColor(DRK)
   if (f.linkNfse) {
-    // Nota municipal (AtendeNet): orienta a consultar pelo portal da prefeitura
-    doc.text('Para verificar no Portal Nacional, acesse o link ao lado e clique em "Consulta Nota Nacional"', PL + 2, y, { width: 290, lineBreak: false, continued: false })
+    // Nota municipal (AtendeNet): texto na linha 1, link na linha 2 (pode ser longo)
+    doc.text('Para verificar no Portal Nacional, acesse o link abaixo e clique em "Consulta Nota Nacional"', PL + 2, y, { width: W - 4, lineBreak: false, continued: false })
   } else {
-    doc.text(`Chave de acesso : ${f.chave || ''}`, PL + 2, y, { width: 290, lineBreak: false, continued: false })
+    // NFS-e Nacional: chave na linha 1, link na linha 2
+    doc.text(`Chave de acesso : ${f.chave || ''}`, PL + 2, y, { width: W - 4, lineBreak: false, continued: false })
   }
+  y += 9
   doc.font('Helvetica-Bold').fontSize(6.5)
-     .text(`Link consulta pública : ${linkConsulta}`, PL + 295, y, { width: W - 297, align: 'right', lineBreak: false, continued: false })
-  y += 10
+     .text(`Link consulta pública : ${linkConsulta}`, PL + 2, y, { width: W - 4, lineBreak: true, continued: false })
+  y = doc.y + 1
   const nowStr = fmtDateTime(new Date().toISOString())
   doc.font('Helvetica').fontSize(6.5).fillColor(DRK)
      .text(`Impresso em: ${f.impresso || nowStr}`, PL + 2, y, { width: 260, lineBreak: false, continued: false })
