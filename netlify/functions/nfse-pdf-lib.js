@@ -104,9 +104,13 @@ module.exports = { buildNfsePdf, extrairCamposPdf }
 async function buildNfsePdf(f) {
   let qrBuf = null
   try {
-    const qrUrl = f.chave
-      ? `https://www.nfse.gov.br/consultapublica?chave=${f.chave}`
-      : 'https://www.nfse.gov.br/consultapublica'
+    // Para AtendeNet (link_nfse presente): usar o link direto do portal municipal
+    // Para NFS-e Nacional: usar portal federal com chave
+    const qrUrl = f.linkNfse
+      ? f.linkNfse
+      : (f.chave
+        ? `https://www.nfse.gov.br/consultapublica?chave=${f.chave}`
+        : 'https://www.nfse.gov.br/consultapublica')
     qrBuf = await QRCode.toBuffer(qrUrl, { type: 'png', errorCorrectionLevel: 'M', margin: 1, width: 200 })
   } catch (e) {
     console.warn('[nfse-pdf-lib] QR code error:', e.message)
@@ -418,10 +422,11 @@ function renderPage(doc, f, qrBuf) {
 
   // ── RODAPÉ ────────────────────────────────────────────────────
   y += 3
+  const linkConsulta = f.linkNfse || 'https://www.nfse.gov.br/consultapublica'
   doc.font('Helvetica-Bold').fontSize(6.5).fillColor(DRK)
      .text(`Chave de acesso : ${f.chave || ''}`, PL + 2, y, { width: 290, lineBreak: false, continued: false })
   doc.font('Helvetica-Bold').fontSize(6.5)
-     .text('Link consulta pública : https://www.nfse.gov.br/consultapublica', PL + 295, y, { width: W - 297, align: 'right', lineBreak: false, continued: false })
+     .text(`Link consulta pública : ${linkConsulta}`, PL + 295, y, { width: W - 297, align: 'right', lineBreak: false, continued: false })
   y += 10
   const nowStr = fmtDateTime(new Date().toISOString())
   doc.font('Helvetica').fontSize(6.5).fillColor(DRK)
@@ -481,8 +486,10 @@ function extrairCamposPdf(xml, cobData, profile) {
   const isSimples = regime === 'simples' || regime === 'mei'
 
   // ── Chave / número / data ─────────────────────────────────────
-  const chave = tag('chNFSe') || tag('chaveAcesso') || ''
-  const dhEmi = tag('dhEmi') || tag('dhEmiNFSe') || new Date().toISOString()
+  // Ordem de prioridade: NFS-e Nacional (chNFSe) → outros formatos → AtendeNet (cod_verificador_autenticidade)
+  const chave   = tag('chNFSe') || tag('chaveAcesso') || tag('cod_verificador_autenticidade') || ''
+  const linkNfse = tag('link_nfse') || '' // Portal municipal (AtendeNet) — vazio para NFS-e Nacional
+  const dhEmi   = tag('dhEmi') || tag('dhEmiNFSe') || new Date().toISOString()
 
   // ── Valores fiscais — prioridade: XML > calculado pelo perfil ─
   const aliquotaProfile = parseFloat(String(profile?.aliquota_iss || '0').replace(',', '.')) || 0
@@ -563,6 +570,7 @@ function extrairCamposPdf(xml, cobData, profile) {
     numero:        tag('nNFSe') || tag('nNfse') || '',
     serie:         profile?.nfse_serie || 'E',
     chave,
+    linkNfse,
     dhEmi,
     dataGeracao:   fmtDateTime(dhEmi),
     certificacao:  chave.slice(0, 9).toUpperCase(),

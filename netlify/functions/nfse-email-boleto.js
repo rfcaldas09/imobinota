@@ -89,8 +89,15 @@ async function handle(event) {
   const fields = extrairCamposPdf(em.xml_nfse || '', cobData, p)
   if (em.numero_nfse)     fields.numero = em.numero_nfse
   else if (em.numero_dps) fields.numero = String(em.numero_dps)
-  if (em.chave_acesso) { fields.chave = em.chave_acesso; fields.certificacao = em.chave_acesso.slice(0, 9).toUpperCase() }
-  if (em.created_at)   fields.dhEmi = em.created_at
+  // Para NFS-e Nacional: sobrescreve chave com o valor do banco (50 dígitos)
+  // Para AtendeNet/Focus: em.chave_acesso = 'FOCUS:{ref}' — NÃO sobrescreve;
+  //   a chave real já foi extraída do XML via cod_verificador_autenticidade
+  const isFocusRef = em.chave_acesso && String(em.chave_acesso).startsWith('FOCUS:')
+  if (em.chave_acesso && !isFocusRef) {
+    fields.chave = em.chave_acesso
+    fields.certificacao = em.chave_acesso.slice(0, 9).toUpperCase()
+  }
+  if (em.created_at) fields.dhEmi = em.created_at
 
   const nfsePdfBuffer  = await buildNfsePdf(fields)
   const nfsePdfBase64  = nfsePdfBuffer.toString('base64')
@@ -105,12 +112,15 @@ async function handle(event) {
     boletoFilename:  boletoFilename  || null,
     pixBrCode:       pixBrCode       || null,
     numeroNfse: em.numero_nfse || em.numero_dps || '',
+    // Dados do portal municipal (AtendeNet) — presentes apenas para municípios com sistema próprio
+    linkNfse:        fields.linkNfse  || null,
+    codVerificador:  (fields.linkNfse && fields.chave) ? fields.chave : null,
   })
 
   return { statusCode: 200, body: JSON.stringify({ ok: true }) }
 }
 
-async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFilename, xmlNfse, boletoPdfBase64, boletoFilename, pixBrCode, numeroNfse }) {
+async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFilename, xmlNfse, boletoPdfBase64, boletoFilename, pixBrCode, numeroNfse, linkNfse, codVerificador }) {
   const fromName = p.from_name || 'NotaFacil'
   const replyTo  = p.reply_to  || ''
   const subject  = p.email_subject || 'NFS-e {{mes}}/{{ano}}'
@@ -161,10 +171,26 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
       </div>`
     : ''
 
-  const bodyHtml     = bodyFinal.replace(/\n/g, '<br>') + pixHtmlBlock
-  const bodyFinalTxt = pixBrCode
-    ? bodyFinal + `\n\nPagamento via PIX\nValor: ${valorFmt}${vencimentoFmt ? `\nVencimento: ${vencimentoFmt}` : ''}\nChave PIX:\n${pixBrCode}`
-    : bodyFinal
+  // Bloco HTML para notas do portal municipal (AtendeNet e similares)
+  // Orienta o tomador a consultar no portal da prefeitura, não no portal nacional
+  const municipalHtmlBlock = linkNfse
+    ? `<div style="margin-top:20px;padding:16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-family:sans-serif">
+        <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#166534">🔍 Consulta da NFS-e</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#374151">Esta nota fiscal é emitida pelo sistema da prefeitura. Para consultá-la, acesse o portal do município (não o Portal Nacional de NFS-e):</p>
+        ${codVerificador ? `<p style="margin:0 0 6px;font-size:12px;color:#374151;font-weight:600">Código verificador / Chave de acesso:</p>
+        <div style="background:#fff;border:1px solid #d1fae5;border-radius:6px;padding:10px;word-break:break-all;font-family:monospace;font-size:11px;color:#166534;margin-bottom:10px">
+          ${codVerificador}
+        </div>` : ''}
+        <a href="${linkNfse}" style="display:inline-block;padding:8px 14px;background:#16a34a;color:#fff;border-radius:6px;text-decoration:none;font-size:12px;font-weight:600">Consultar NFS-e no portal da prefeitura →</a>
+      </div>`
+    : ''
+
+  const bodyHtml     = bodyFinal.replace(/\n/g, '<br>') + pixHtmlBlock + municipalHtmlBlock
+  const bodyFinalTxt = [
+    bodyFinal,
+    pixBrCode ? `\n\nPagamento via PIX\nValor: ${valorFmt}${vencimentoFmt ? `\nVencimento: ${vencimentoFmt}` : ''}\nChave PIX:\n${pixBrCode}` : '',
+    linkNfse  ? `\n\nConsulta da NFS-e (portal da prefeitura):\n${codVerificador ? `Código verificador: ${codVerificador}\n` : ''}Link: ${linkNfse}` : '',
+  ].join('')
 
   const rawEmail = homologacao ? (replyTo || cobData.email || '') : (cobData.email || '')
   const toAddrs  = rawEmail.split(';').map(e => e.trim()).filter(Boolean)

@@ -202,8 +202,15 @@ async function handle(event) {
   // Prioridade: número oficial do SEFIN > número sequencial interno (numero_dps)
   if (em.numero_nfse)       fields.numero = em.numero_nfse
   else if (em.numero_dps)   fields.numero = String(em.numero_dps)
-  if (em.chave_acesso) { fields.chave = em.chave_acesso; fields.certificacao = em.chave_acesso.slice(0, 9).toUpperCase() }
-  if (em.created_at)   fields.dhEmi  = em.created_at
+  // Para NFS-e Nacional: sobrescreve chave com o valor do banco (50 dígitos)
+  // Para AtendeNet/Focus: em.chave_acesso = 'FOCUS:{ref}' — NÃO sobrescreve;
+  //   a chave real já foi extraída do XML via cod_verificador_autenticidade
+  const isFocusRef = em.chave_acesso && String(em.chave_acesso).startsWith('FOCUS:')
+  if (em.chave_acesso && !isFocusRef) {
+    fields.chave = em.chave_acesso
+    fields.certificacao = em.chave_acesso.slice(0, 9).toUpperCase()
+  }
+  if (em.created_at) fields.dhEmi  = em.created_at
 
   const pdfBuffer  = await buildNfsePdf(fields)
   const pdfBase64  = pdfBuffer.toString('base64')
