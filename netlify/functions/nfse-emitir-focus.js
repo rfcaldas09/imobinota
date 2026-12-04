@@ -127,9 +127,12 @@ async function handle(event) {
   const ufCode = ibge7.slice(0, 2)
   const uf = ufMap[ufCode] || 'SC'
 
-  // Data/hora emissão (ISO sem timezone, Focus aceita ambas as formas)
+  // Data/hora emissão — usa horário de Brasília (UTC-3) para evitar
+  // o erro "data do fato gerador posterior à data atual" ao emitir
+  // entre 21h e meia-noite (quando UTC já está no dia seguinte).
   const now = new Date()
-  const dataEmissao = now.toISOString().slice(0, 10)
+  const brTime = new Date(now.getTime() - 3 * 60 * 60 * 1000)
+  const dataEmissao = brTime.toISOString().slice(0, 10)
 
   // Valor
   const valorServicos = parseFloat(cobData.totalValue || cobData.value || 0)
