@@ -424,7 +424,12 @@ function renderPage(doc, f, qrBuf) {
   y += 3
   const linkConsulta = f.linkNfse || 'https://www.nfse.gov.br/consultapublica'
   doc.font('Helvetica-Bold').fontSize(6.5).fillColor(DRK)
-     .text(`Chave de acesso : ${f.chave || ''}`, PL + 2, y, { width: 290, lineBreak: false, continued: false })
+  if (f.linkNfse) {
+    // Nota municipal (AtendeNet): orienta a consultar pelo portal da prefeitura
+    doc.text('Para verificar no Portal Nacional, acesse o link ao lado e clique em "Consulta Nota Nacional"', PL + 2, y, { width: 290, lineBreak: false, continued: false })
+  } else {
+    doc.text(`Chave de acesso : ${f.chave || ''}`, PL + 2, y, { width: 290, lineBreak: false, continued: false })
+  }
   doc.font('Helvetica-Bold').fontSize(6.5)
      .text(`Link consulta pública : ${linkConsulta}`, PL + 295, y, { width: W - 297, align: 'right', lineBreak: false, continued: false })
   y += 10
