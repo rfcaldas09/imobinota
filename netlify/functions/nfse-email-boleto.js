@@ -175,12 +175,7 @@ async function enviarEmail({ p, cobData, homologacao, nfsePdfBase64, nfsePdfFile
   // Orienta o tomador a consultar no portal da prefeitura, não no portal nacional
   const municipalHtmlBlock = linkNfse
     ? `<div style="margin-top:20px;padding:16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-family:sans-serif">
-        <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#166534">🔍 Consulta da NFS-e</p>
-        <p style="margin:0 0 10px;font-size:12px;color:#374151">Esta nota fiscal é emitida pelo sistema da prefeitura. Para consultá-la, acesse o portal do município (não o Portal Nacional de NFS-e):</p>
-        ${codVerificador ? `<p style="margin:0 0 6px;font-size:12px;color:#374151;font-weight:600">Código verificador / Chave de acesso:</p>
-        <div style="background:#fff;border:1px solid #d1fae5;border-radius:6px;padding:10px;word-break:break-all;font-family:monospace;font-size:11px;color:#166534;margin-bottom:10px">
-          ${codVerificador}
-        </div>` : ''}
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#166534">🔍 Consulta da NFS-e</p>
         <a href="${linkNfse}" style="display:inline-block;padding:8px 14px;background:#16a34a;color:#fff;border-radius:6px;text-decoration:none;font-size:12px;font-weight:600">Consultar NFS-e no portal da prefeitura →</a>
       </div>`
     : ''
