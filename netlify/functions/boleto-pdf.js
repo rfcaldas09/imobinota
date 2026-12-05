@@ -227,7 +227,7 @@ function campoLivreCaixaPdf(cedenteCode, seq) {
   const dvCed    = code.slice(6)       // posição 7
   const seq9     = N(String(seq).replace(/\D/g, ''), 9)
   const payload  = cedente5 + dvCed + '1' + '000' + '1' + '000' + '4' + seq9  // 24 chars
-  return payload + String(dvMod10(payload))  // 25 chars
+  return payload + String(dvMod10(seq9))  // 25 chars — DV calculado só sobre seq9 (Caixa SIGCB)
 }
 
 /** DV do Nosso Número Caixa SIGCB (Módulo 11, Anexo IV).
@@ -1380,7 +1380,7 @@ async function handle(event) {
 
       nossoNumeroFmt  = `${nn17}-${nnDv}`
       agenciaLabel    = 'AGÊNCIA / CÓD. CEDENTE'
-      agenciaValue    = `${N(cc.agencia || '0', 4)} / ${cedenteCode.slice(0,6)}-${cedenteCode.slice(6)}`
+      agenciaValue    = `${N(cc.agencia || '0', 4)} / ${cedenteCode}-${cc.conta_dv || '0'}`
       bankCode        = '104-0'
       bankLabel       = 'CAIXA'
       numeroDocumento = String(seq)

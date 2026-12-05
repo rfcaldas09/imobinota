@@ -618,10 +618,9 @@ function buildFileHeader240({ info, cnpj, empresa, cc, seqRemessa, hoje, isTeste
   if (info.cod === '104') {
     r += N(cc.cedente || '0', 7)    // 059-065 Código do Beneficiário
     r += '0'.repeat(7)              // 066-072 Uso Exclusivo CAIXA (zeros)
-    r += '0'                        // 073 Uso Exclusivo CAIXA (zero)
-    r += empresa                    // 074-103 nome empresa (30A)
-    r += A(info.nome, 30)           // 104-133 nome banco (30A)
-    r += ' '.repeat(9)              // 134-142 CNAB brancos (9A — 1 a menos por pos 073)
+    r += empresa                    // 073-102 nome empresa (30A)
+    r += A(info.nome, 30)           // 103-132 nome banco (30A)
+    r += ' '.repeat(10)             // 133-142 CNAB brancos (10A)
   } else {
     r += N(cc.conta, 12)            // 059-070 conta
     r += A(cc.conta_dv || ' ', 1)   // 071 DV conta
@@ -670,7 +669,8 @@ function buildLotHeader240({ info, cnpj, empresa, cc, seqRemessa, hoje, lotVer }
     r += '0'.repeat(13)            // 041-053 Uso Exclusivo CAIXA (zeros)
     r += N(cc.agencia, 5)          // 054-058 agência
     r += A(cc.agencia_dv || '0', 1)// 059 DV agência
-    r += N(cc.conta, 12)           // 060-071 conta
+    r += N(cc.conta, 6)            // 060-065 conta (6 dígitos — Caixa SIGCB)
+    r += '0'.repeat(6)             // 066-071 Uso Exclusivo CAIXA (zeros)
     r += A(cc.conta_dv || '0', 1)  // 072 DV conta
     r += '0'                       // 073 Uso Exclusivo CAIXA (zero, não branco)
   } else {
@@ -757,7 +757,7 @@ function buildSegP240({ info, cc, em, nn, seqLote, hoje, vencimento }) {
     r += cedenteCode               // 024-030 Código do Beneficiário
     r += '0'.repeat(7)             // 031-037 Uso Exclusivo CAIXA (zeros)
     r += '00'                      // 038-039 Uso Exclusivo CAIXA Filler (zeros)
-    r += '1'                       // 040 Modalidade Cobrança = 1 (Simples)
+    r += '0'                       // 040 Modalidade Cobrança SINCO = 0 (Caixa SIGCB)
     r += '14'                      // 041-042 Modalidade SIGCB = 14
     r += '0'.repeat(8) + '9' + N(seqRaw2, 6) // 043-057 Identificação do Título (15N): 8zeros + '9' + seq6
   } else {
@@ -775,7 +775,7 @@ function buildSegP240({ info, cc, em, nn, seqLote, hoje, vencimento }) {
   r += fmtDataDDMMAAAA(venc)       // 078-085 vencimento (8N)
   r += valor15                     // 086-100 valor nominal (15N, 2 dec implícitos)
   r += '00000'                     // 101-105 ag. cobradora (zeros)
-  r += ' '                         // 106 DV ag. cobradora (branco)
+  r += info.cod === '104' ? '0' : ' ' // 106 DV ag. cobradora (Caixa='0', outros=branco)
   // Espécie: '02'=DM (Duplicata Mercantil), '04'=DS (Duplicata Serviços) — NFS-e → DS
   const especieDoc = cc.especie_doc || '04'
   r += especieDoc                  // 107-108 espécie documento
