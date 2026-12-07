@@ -581,7 +581,7 @@ async function handle(event) {
 
   return {
     statusCode: 200,
-    body: JSON.stringify({ ok: true, numeroNfse, emissaoId, focusRef: ref }),
+    body: JSON.stringify({ ok: true, numeroNfse, numeroDps: novNumero, emissaoId, focusRef: ref }),
   }
 }
 

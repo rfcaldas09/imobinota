@@ -174,7 +174,8 @@ function renderPage(doc, f, qrBuf) {
   vline(RCX, y, HDR_H)
   t('Número da Nota Fiscal', RCX + 3, y + 4,  RCW - 6, { size: 7, align: 'center' })
   t(String(f.numero || ''), RCX + 3, y + 14, RCW - 6, { bold: true, size: 22, align: 'center' })
-  t(`Série: ${f.serie || 'E'}`, RCX + 3, y + 39, RCW - 6, { size: 7 })
+  const hasDps = f.numeroDps && f.numeroDps !== f.numero
+  t(`Série: ${f.serie || 'E'}${hasDps ? `  |  DPS: ${f.numeroDps}` : ''}`, RCX + 3, y + 39, RCW - 6, { size: 7 })
   t(`Data Emissão: ${fmtDate(f.dhEmi)}`, RCX + 3, y + 49, RCW - 6, { size: 7 })
   t('Certificação:', RCX + 3, y + 59, RCW - 6, { size: 7 })
   t(f.certificacao || '', RCX + 3, y + 68, RCW - 6, { bold: true, size: 7 })
@@ -467,7 +468,7 @@ function renderPage(doc, f, qrBuf) {
   const RTA = PL + TEAR_DIV + 6
   const RTW = W - TEAR_DIV - 8
   t('NOTA FISCAL DE SERVIÇOS ELETRÔNICA', RTA, y + 3,  RTW, { bold: true,  size: 7, align: 'center' })
-  t(`Número: ${f.numero || ''}`,          RTA, y + 14, RTW, { bold: false, size: 7, align: 'center' })
+  t(`Número: ${f.numero || ''}${f.numeroDps && f.numeroDps !== f.numero ? `  (DPS: ${f.numeroDps})` : ''}`, RTA, y + 14, RTW, { bold: false, size: 7, align: 'center' })
   t('Certificação',                        RTA, y + 26, RTW, { bold: true,  size: 7, align: 'center' })
   t(f.certificacao || '',                  RTA, y + 36, RTW, { bold: true,  size: 8, align: 'center' })
 
