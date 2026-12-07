@@ -2682,8 +2682,8 @@ export default function NfseAvulsa() {
                     }}
                   />
                 </th>
-                <th className="px-3 py-2 text-left">Tomador</th>
-                <th className="px-2 py-2 text-left">Comp.</th>
+                <th className="px-3 py-2 text-left max-w-[9rem]">Tomador</th>
+                <th className="px-2 py-2 text-left whitespace-nowrap">Comp.</th>
                 <th className="px-2 py-2 text-right">Valor</th>
                 <th className="px-2 py-2 text-center">Status</th>
                 <th className="px-2 py-2 text-left w-12">NFS-e</th>
@@ -2703,8 +2703,8 @@ export default function NfseAvulsa() {
                       onChange={() => toggleHistSelect(em.id)}
                     />
                   </td>
-                  <td className="px-3 py-2 font-medium text-slate-800">{em.tomador_nome || '—'}</td>
-                  <td className="px-2 py-2 text-slate-500">{em.competencia || '—'}</td>
+                  <td className="px-3 py-2 font-medium text-slate-800 max-w-[9rem] truncate" title={em.tomador_nome}>{em.tomador_nome || '—'}</td>
+                  <td className="px-2 py-2 text-slate-500 whitespace-nowrap">{em.competencia || '—'}</td>
                   <td className="px-2 py-2 text-right font-semibold text-slate-800">{fmtBRL(em.valor_servico)}</td>
                   <td className="px-2 py-2 text-center"><StatusBadge status={em.status}/></td>
                   <td className="px-2 py-2 font-mono text-slate-500 w-12 max-w-[3rem]">
