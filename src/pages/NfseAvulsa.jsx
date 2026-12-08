@@ -2747,15 +2747,27 @@ export default function NfseAvulsa() {
                       </div>
                     )}
                     {em.status === 'cancelada' && (
-                      <button
-                        onClick={() => handleDeleteErro(em)}
-                        disabled={deletingId === em.id}
-                        title="Excluir registro de nota cancelada"
-                        className="flex items-center justify-center w-7 h-7 rounded-lg border border-red-200 bg-red-50 text-red-500 hover:bg-red-100 transition-colors disabled:opacity-40">
-                        {deletingId === em.id
-                          ? <div className="w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full animate-spin"/>
-                          : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>}
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleDownloadPdf(em.id, em.tomador_nome)}
+                          disabled={!!downloadingId}
+                          title="Baixar PDF da NFS-e (cancelada)"
+                          className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2 py-1 rounded-lg whitespace-nowrap transition-colors disabled:opacity-50">
+                          {downloadingId === em.id
+                            ? <div className="w-3 h-3 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"/>
+                            : <IcDownload c="w-3 h-3"/>}
+                          PDF
+                        </button>
+                        <button
+                          onClick={() => handleDeleteErro(em)}
+                          disabled={deletingId === em.id}
+                          title="Excluir registro de nota cancelada"
+                          className="flex items-center justify-center w-7 h-7 rounded-lg border border-red-200 bg-red-50 text-red-500 hover:bg-red-100 transition-colors disabled:opacity-40">
+                          {deletingId === em.id
+                            ? <div className="w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full animate-spin"/>
+                            : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>}
+                        </button>
+                      </div>
                     )}
                     {em.status === 'emitida' && (() => {
                       const dentroDosPrazo = (new Date() - new Date(em.created_at)) < PRAZO_CANCEL_MS

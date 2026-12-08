@@ -473,6 +473,19 @@ function renderPage(doc, f, qrBuf) {
   t(f.certificacao || '',                  RTA, y + 36, RTW, { bold: true,  size: 8, align: 'center' })
 
   hline(y + TEAR_H)
+
+  // ── CARIMBO "NOTA CANCELADA" (diagonal, vermelho semi-transparente) ──
+  if (f.cancelada) {
+    const pageW = doc.page.width
+    const pageH = doc.page.height
+    doc.save()
+    doc.opacity(0.18)
+    doc.translate(pageW / 2, pageH / 2)
+    doc.rotate(-45)
+    doc.font('Helvetica-Bold').fontSize(90).fillColor('#cc0000')
+       .text('NOTA CANCELADA', -270, -45, { width: 540, align: 'center', lineBreak: false })
+    doc.restore()
+  }
 }
 
 // ── extrairCamposPdf ──────────────────────────────────────────────

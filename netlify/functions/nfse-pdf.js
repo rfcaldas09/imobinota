@@ -204,6 +204,7 @@ async function handle(event) {
   else if (em.numero_dps)   fields.numero = String(em.numero_dps)
   // Número DPS (sequência interna) — exibido como referência secundária no PDF
   if (em.numero_dps)        fields.numeroDps = String(em.numero_dps)
+  if (em.status === 'cancelada') fields.cancelada = true
   // Para NFS-e Nacional: sobrescreve chave com o valor do banco (50 dígitos)
   // Para AtendeNet/Focus: em.chave_acesso = 'FOCUS:{ref}' — NÃO sobrescreve;
   //   a chave real já foi extraída do XML via cod_verificador_autenticidade
