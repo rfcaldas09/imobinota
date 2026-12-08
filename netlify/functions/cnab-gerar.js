@@ -184,7 +184,8 @@ function fmtDataDDMMAAAA(date) {
 }
 
 function fmtDataDDMMaa(date) {
-  return fmtDataDDMMAAAA(date).slice(0, 6) + fmtDataDDMMAAAA(date).slice(8)
+  const full = fmtDataDDMMAAAA(date) // "DDMMAAAA" ex: "03122026"
+  return full.slice(0, 4) + full.slice(6) // "DDMM" + "AA" ex: "031226"
 }
 
 function fmtHoraHHMMSS(date) {
