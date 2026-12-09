@@ -6,6 +6,7 @@ import MonthPicker from '../components/MonthPicker'
 import Badge from '../components/Badge'
 import Lc116Picker from '../components/Lc116Picker'
 import OnboardingWizard, { OnboardingBanner, useOnboarding } from '../components/OnboardingWizard'
+import AfiliadoModal from '../components/AfiliadoModal'
 import * as XLSX from 'xlsx'
 
 const ic = (d, cls='') => (
@@ -2146,6 +2147,20 @@ export default function Contratos() {
   const [confirmBulk, setConfirmBulk]         = useState(false)
   const { toasts, toast }             = useToast()
 
+  // ── Afiliados (somente contabilidade) ──────────────────────────
+  const [affiliates, setAffiliates]       = useState([])
+  const [afiliadoModal, setAfiliadoModal] = useState(null)   // null | { id: string|null }
+  const [afiliadoSel, setAfiliadoSel]     = useState('')
+  const loadAffiliates = async () => {
+    if (!user || !isContabilidade) return
+    const { data } = await supabase.from('profiles')
+      .select('id, company_name, cnpj')
+      .eq('parent_user_id', user.id)
+      .order('company_name', { ascending: true })
+    setAffiliates(data || [])
+  }
+  useEffect(() => { loadAffiliates() }, [user, isContabilidade])
+
   // ── Carregar contratos ─────────────────────────────────────────
   const load = async () => {
     if (!user) return
@@ -2562,7 +2577,32 @@ export default function Contratos() {
             {loading ? 'Carregando…' : `${total} contrato${total!==1?'s':''} encontrado${total!==1?'s':''}`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap justify-end">
+          {isContabilidade && (
+            <>
+              {affiliates.length > 0 && (
+                <div className="flex items-center gap-1">
+                  <select value={afiliadoSel} onChange={e => setAfiliadoSel(e.target.value)}
+                    className="px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[14rem]">
+                    <option value="">Afiliados…</option>
+                    {affiliates.map(a => (
+                      <option key={a.id} value={a.id}>{a.company_name || a.cnpj || a.id.slice(0, 8)}</option>
+                    ))}
+                  </select>
+                  <button onClick={() => afiliadoSel && setAfiliadoModal({ id: afiliadoSel })}
+                    disabled={!afiliadoSel}
+                    title="Editar dados do afiliado selecionado"
+                    className="flex items-center gap-1.5 bg-white border border-slate-200 text-slate-700 px-3 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-50 disabled:opacity-40 transition-colors">
+                    <IcPencil c="w-4 h-4"/> Editar
+                  </button>
+                </div>
+              )}
+              <button onClick={() => setAfiliadoModal({ id: null })}
+                className="flex items-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-indigo-50 transition-colors">
+                <IcPlus c="w-4 h-4"/> Adicionar Afiliado
+              </button>
+            </>
+          )}
           <button onClick={() => setShowImportModal(true)}
             className="flex items-center gap-2 bg-white border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-emerald-50 transition-colors">
             <IcUpload c="w-4 h-4"/> Importar Excel
@@ -2806,6 +2846,17 @@ export default function Contratos() {
           retDefaults={retDefaults}
           isContabilidade={isContabilidade}
           initial={{ _userId: user?.id }}/>
+      )}
+      {afiliadoModal && (
+        <AfiliadoModal
+          afiliadoId={afiliadoModal.id}
+          onClose={() => setAfiliadoModal(null)}
+          onSaved={r => {
+            const novo = !afiliadoModal.id
+            setAfiliadoModal(null)
+            loadAffiliates()
+            toast(novo ? 'Afiliado criado e vinculado à sua conta!' : 'Afiliado atualizado!', 'success')
+          }}/>
       )}
       {scanning && <ScanModal contract={scanning} onClose={() => setScanning(null)} onToast={toast}/>}
       {toDelete && (

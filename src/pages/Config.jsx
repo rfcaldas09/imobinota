@@ -27,7 +27,7 @@ async function salvarSenhaCert(password, certPath, jwt) {
 // ── Máscaras de input ─────────────────────────────────────────
 const digits = v => v.replace(/\D/g, '')
 
-const maskCpfCnpj = raw => {
+export const maskCpfCnpj = raw => {
   const d = digits(raw).slice(0, 14)
   if (d.length <= 11) {
     if (d.length <= 3) return d
@@ -42,7 +42,7 @@ const maskCpfCnpj = raw => {
   return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`
 }
 
-const maskPhone = raw => {
+export const maskPhone = raw => {
   const d = digits(raw).slice(0, 11)
   if (d.length === 0) return ''
   if (d.length <= 2) return `(${d}`
@@ -62,7 +62,7 @@ const maskNbs = raw => {
 }
 
 // Alíquota: até 3 dígitos inteiros + 2 decimais com vírgula (ex: "5,00" ou "12,50")
-const maskAliquota = raw => {
+export const maskAliquota = raw => {
   const cleaned = raw.replace(/[^\d,]/g, '').replace(/,+/g, ',')
   const [int, dec] = cleaned.split(',')
   if (dec !== undefined) return `${(int || '').slice(0, 3)},${dec.slice(0, 2)}`
@@ -121,7 +121,7 @@ function Section({ title, children }) {
   )
 }
 
-function Row({ label, hint, children }) {
+export function Row({ label, hint, children }) {
   return (
     <div>
       <label className="text-xs font-medium text-slate-500 block mb-1">{label}</label>
@@ -131,7 +131,7 @@ function Row({ label, hint, children }) {
   )
 }
 
-function Inp({ value, onChange, onBlur, type='text', placeholder='', mono=false, disabled=false }) {
+export function Inp({ value, onChange, onBlur, type='text', placeholder='', mono=false, disabled=false }) {
   return (
     <input
       value={value}
@@ -146,7 +146,7 @@ function Inp({ value, onChange, onBlur, type='text', placeholder='', mono=false,
 }
 
 // ── Dropdown pesquisável LC 116 ───────────────────────────────────
-function Lc116Picker({ value, onChange }) {
+export function Lc116Picker({ value, onChange }) {
   const [search, setSearch] = useState('')
   const [open, setOpen]     = useState(false)
   const ref                 = useRef(null)
