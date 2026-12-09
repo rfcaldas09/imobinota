@@ -132,6 +132,19 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
     return () => { cancel = true }
   }, [afiliadoId, isEdit])
 
+  // ── Pendências para habilitar o botão ─────────────────────────
+  // Criar: Acesso + Empresa + Certificado A1 (arquivo e senha) obrigatórios.
+  // Editar: Acesso + Empresa; certificado só é exigido se ainda não houver um.
+  const cnpjLen = f.cnpj.replace(/\D/g, '').length
+  const pendencias = []
+  if (!/^\S+@\S+\.\S+$/.test(f.email.trim()))        pendencias.push('e-mail de login')
+  if (!isEdit && f.senha.length < 8)                 pendencias.push('senha (mín. 8)')
+  if (!f.company.trim() || (cnpjLen !== 11 && cnpjLen !== 14)) pendencias.push('dados da empresa')
+  if (!isEdit || !certExistente) {
+    if (!certFile || !certPassword)                  pendencias.push('certificado A1 e senha')
+  }
+  const podeSalvar = pendencias.length === 0
+
   // ── Salvar ────────────────────────────────────────────────────
   const save = async () => {
     setError('')
@@ -443,13 +456,17 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
 
       {error && <div className="mx-6 mb-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>}
 
-      <div className="px-6 py-4 border-t border-slate-100 flex gap-2 justify-end">
+      <div className="px-6 py-4 border-t border-slate-100 flex gap-2 justify-end items-center">
+        {!loading && !podeSalvar && (
+          <p className="flex-1 text-xs text-slate-400">Falta preencher: {pendencias.join(', ')}.</p>
+        )}
         <button onClick={onClose} disabled={saving}
           className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50">
           Cancelar
         </button>
-        <button onClick={save} disabled={saving || loading}
-          className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2">
+        <button onClick={save} disabled={saving || loading || !podeSalvar}
+          title={!podeSalvar ? `Falta preencher: ${pendencias.join(', ')}` : undefined}
+          className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
           {saving && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"/>}
           {isEdit ? 'Salvar alterações' : 'Criar afiliado'}
         </button>
