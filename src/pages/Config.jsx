@@ -131,9 +131,11 @@ export function Row({ label, hint, children }) {
   )
 }
 
-export function Inp({ value, onChange, onBlur, type='text', placeholder='', mono=false, disabled=false }) {
+export function Inp({ value, onChange, onBlur, type='text', placeholder='', mono=false, disabled=false, autoComplete, name }) {
   return (
     <input
+      autoComplete={autoComplete}
+      name={name}
       value={value}
       onChange={onChange}
       onBlur={onBlur}

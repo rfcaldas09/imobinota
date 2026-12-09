@@ -256,11 +256,11 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
             {tab === 'acesso' && (
               <div className="space-y-3">
                 <Row label="E-mail de login do afiliado">
-                  <Inp type="email" value={f.email} onChange={e => set('email', e.target.value)} placeholder="cliente@empresa.com.br"/>
+                  <Inp type="email" name="afiliado_login_email" autoComplete="off" value={f.email} onChange={e => set('email', e.target.value)} placeholder="cliente@empresa.com.br"/>
                 </Row>
                 <Row label={isEdit ? 'Nova senha (deixe em branco para manter)' : 'Senha de acesso'}
                      hint="Mínimo de 8 caracteres. Você define a senha e a repassa ao cliente, se ele for acessar o sistema.">
-                  <Inp type="password" value={f.senha} onChange={e => set('senha', e.target.value)} placeholder="••••••••"/>
+                  <Inp type="password" name="afiliado_login_senha" autoComplete="new-password" value={f.senha} onChange={e => set('senha', e.target.value)} placeholder="••••••••"/>
                 </Row>
               </div>
             )}
@@ -433,7 +433,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
                 )}
                 <Row label={certExistente && !certFile ? 'Nova senha do certificado (opcional)' : 'Senha do certificado'}
                      hint="Validada no envio e criptografada (AES-128) antes de ser salva.">
-                  <Inp type="password" value={certPassword} onChange={e => setCertPassword(e.target.value)} placeholder="Senha do .pfx"/>
+                  <Inp type="password" name="afiliado_cert_senha" autoComplete="new-password" value={certPassword} onChange={e => setCertPassword(e.target.value)} placeholder="Senha do .pfx"/>
                 </Row>
               </div>
             )}
