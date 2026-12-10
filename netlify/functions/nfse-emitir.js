@@ -774,6 +774,31 @@ function buildDpsXml(cfg, cob, homologacao) {
 
   const ns = 'http://www.sped.fazenda.gov.br/nfse'
 
+  // Grupo IBSCBS/imovel (NT 004 v2.00, item 2.1.2): obrigatório (E0932) quando cIndOp é de imóvel
+  // (020101, 020201, 020301...). Estrutura: inscImobFisc (0-1) + (cCIB[8] OU end{CEP,xLgr,nro,xCpl?,xBairro}).
+  // Para serviços de obra (07.xx) o imóvel vai em serv/infObra, nunca aqui (E0931).
+  const imv = cfg.imovel
+  const imovelIbsXml = (() => {
+    if (!imv || String(cfg.cTribNac || '').startsWith('07')) return ''
+    // CIB pode vir formatado (AAAAAAA-D): o XML exige 8 caracteres sem hífen
+    const cib = String(imv.cib || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+    const cep = digits(imv.cep || '').slice(0, 8)
+    const insc = String(imv.inscricaoFiscal || '').trim().slice(0, 30)
+    let body = insc ? `<inscImobFisc>${escXml(insc)}</inscImobFisc>\n` : ''
+    if (cib.length === 8) {
+      body += `<cCIB>${escXml(cib)}</cCIB>\n`
+    } else if (cep.length === 8 && imv.logradouro && imv.bairro) {
+      body += `<end>\n<CEP>${cep}</CEP>\n` +
+        `<xLgr>${escXml(String(imv.logradouro).slice(0, 255))}</xLgr>\n` +
+        `<nro>${escXml(String(imv.numero || 'S/N').slice(0, 60))}</nro>\n` +
+        (imv.complemento ? `<xCpl>${escXml(String(imv.complemento).slice(0, 156))}</xCpl>\n` : '') +
+        `<xBairro>${escXml(String(imv.bairro).slice(0, 60))}</xBairro>\n</end>\n`
+    } else {
+      return ''
+    }
+    return `<imovel>\n${body}</imovel>\n`
+  })()
+
   // ATENÇÃO: ordem dos elementos é xs:sequence — NÃO alterar a ordem!
   // infDPS NÃO tem atributo versao (só DPS tem)
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -803,7 +828,7 @@ ${endTomaXml}</toma>
 <cTribNac>${cfg.cTribNac}</cTribNac>
 ${cfg.cTribMun ? `<cTribMun>${cfg.cTribMun}</cTribMun>\n` : ''}<xDescServ>${escXml(xDescServ.slice(0, 150))}</xDescServ>
 ${cfg.nbs ? `<cNBS>${String(cfg.nbs).replace(/\D/g,'')}</cNBS>\n` : ''}</cServ>
-${cfg.imovel ? `<infObra>\n<BemImovel>\n` +
+${cfg.imovel && String(cfg.cTribNac || '').startsWith('07') ? `<infObra>\n<BemImovel>\n` +
   (cfg.imovel.cib            ? `<nCib>${escXml(cfg.imovel.cib.toUpperCase())}</nCib>\n`                 : '') +
   (cfg.imovel.inscricaoFiscal? `<nInscImMunic>${escXml(cfg.imovel.inscricaoFiscal)}</nInscImMunic>\n`   : '') +
   (cfg.imovel.codMun && cfg.imovel.cep ? `<end>\n<endNac>\n<cMun>${digits(cfg.imovel.codMun).slice(0,7)}</cMun>\n<CEP>${digits(cfg.imovel.cep).slice(0,8)}</CEP>\n</endNac>\n` +
@@ -832,7 +857,7 @@ ${!isSimples && cfg.cst && cfg.cclasstrib && cfg.cindop ? (
 <finNFSe>0</finNFSe>
 <cIndOp>${cfg.cindop}</cIndOp>
 <indDest>0</indDest>
-<valores>
+${imovelIbsXml}<valores>
 <trib>
 <gIBSCBS>
 <CST>${cfg.cst}</CST>
