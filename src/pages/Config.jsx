@@ -572,6 +572,37 @@ export default function Config() {
     loadCls()
   }
 
+  // ── Remove o A1 e a senha do cadastro (deixa em branco) ───────
+  const removerCert = async () => {
+    if (!user) return
+    if (!window.confirm('Remover o certificado A1 e a senha deste cadastro?\n\nSerá preciso enviar um novo certificado para emitir notas.')) return
+    setCertUploading(true)
+    setCertMsg(null)
+    try {
+      const { data: prof } = await supabase.from('profiles').select('nfse_cert_path').eq('id', user.id).maybeSingle()
+      const { error } = await supabase.from('profiles')
+        .update({ nfse_cert_path: null, nfse_cert_password_enc: null })
+        .eq('id', user.id)
+      if (error) throw error
+      // Apaga o arquivo do Storage (best-effort — o perfil já foi limpo)
+      if (prof?.nfse_cert_path) {
+        await supabase.storage.from('certificados-nfse').remove([prof.nfse_cert_path]).catch(() => {})
+      }
+      set('certOk', false)
+      set('certNome', '')
+      set('certPassword', '')
+      if (certPasswordRef.current) certPasswordRef.current.value = ''
+      setCertSenhaOk(false)
+      setCertEditingSenha(false)
+      setCertMsg({ ok: true, msg: 'Certificado e senha removidos.' })
+      refreshNfse()
+    } catch (err) {
+      setCertMsg({ ok: false, msg: err.message || 'Erro ao remover certificado.' })
+    } finally {
+      setCertUploading(false)
+    }
+  }
+
   // ── Salva no banco ────────────────────────────────────────────
   const save = async () => {
     if (!user) return
@@ -932,8 +963,15 @@ export default function Config() {
                 </div>
                 <button
                   onClick={() => certInputRef.current?.click()}
-                  className="text-xs text-indigo-600 hover:underline font-medium">
+                  disabled={certUploading}
+                  className="text-xs text-indigo-600 hover:underline font-medium disabled:opacity-50">
                   Substituir
+                </button>
+                <button
+                  onClick={removerCert}
+                  disabled={certUploading}
+                  className="text-xs text-red-600 hover:underline font-medium disabled:opacity-50">
+                  Remover
                 </button>
               </div>
             ) : (

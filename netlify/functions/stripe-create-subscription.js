@@ -1,5 +1,5 @@
 // Netlify Function — cria assinatura Stripe com cartão de crédito
-// POST { planId, userId, userEmail, cupomCodigo?, a1Count? }
+// POST { planId, userId, userEmail, cupomCodigo? }  — a mensalidade soma R$ 35 por afiliado (contado no servidor)
 //
 // Usa DYNAMIC PRICING: cria um Stripe Price com o valor exato para cada subscription.
 // Isso garante que renovações cobrem sempre o valor correto (com cupom e A1 inclusos).
@@ -18,7 +18,7 @@ const BASE_VALUES = {
   essencial: 19700, // R$ 197,00 em centavos
   pro:       29700, // R$ 297,00
 }
-const A1_PRICE_CENTS = 3500 // R$ 35,00 por certificado A1
+const { AFILIADO_PRICE_CENTS, contarAfiliados } = require('./_afiliados-count') // R$ 35,00 por afiliado
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -30,7 +30,7 @@ exports.handler = async (event) => {
     return { statusCode: 400, body: JSON.stringify({ error: 'Body inválido' }) }
   }
 
-  const { planId, userId, userEmail, cupomCodigo, a1Count } = body
+  const { planId, userId, userEmail, cupomCodigo } = body
 
   if (!planId || !userId || !userEmail) {
     return { statusCode: 400, body: JSON.stringify({ error: 'planId, userId e userEmail são obrigatórios' }) }
@@ -58,10 +58,13 @@ exports.handler = async (event) => {
 
   try {
     const stripe = Stripe(SECRET_KEY)
-    const a1Qty  = Math.max(0, parseInt(a1Count) || 0)
+    if (!SUPABASE_URL || !SUPABASE_SVC) {
+      return { statusCode: 500, body: JSON.stringify({ error: 'Supabase não configurado para calcular a mensalidade' }) }
+    }
 
-    // ── 1. Calcula valor exato (base + A1) ─────────────────────────
-    let valorCentavos = BASE_VALUES[planId] + a1Qty * A1_PRICE_CENTS
+    // ── 1. Calcula valor exato (base + R$ 35 por afiliado, contado no servidor) ──
+    const afiliadosQty = await contarAfiliados(SUPABASE_URL, SUPABASE_SVC, userId)
+    let valorCentavos = BASE_VALUES[planId] + afiliadosQty * AFILIADO_PRICE_CENTS
     let cupomAplicado = null
 
     if (cupomCodigo && SUPABASE_URL && SUPABASE_SVC) {
@@ -93,13 +96,13 @@ exports.handler = async (event) => {
       product:     productId,
       metadata: {
         plan_id:      planId,
-        a1_count:     String(a1Qty),
+        afiliados_count: String(afiliadosQty),
         cupom_codigo: cupomAplicado || '',
         valor_base:   String(BASE_VALUES[planId]),
       },
     })
 
-    console.log('[stripe-create-subscription] Price criado:', dynamicPrice.id, '| valor:', valorCentavos, '| a1:', a1Qty, '| cupom:', cupomAplicado || '—')
+    console.log('[stripe-create-subscription] Price criado:', dynamicPrice.id, '| valor:', valorCentavos, '| afiliados:', afiliadosQty, '| cupom:', cupomAplicado || '—')
 
     // ── 4. Busca ou cria Customer Stripe ───────────────────────────
     let stripeCustomerId = null
@@ -171,7 +174,7 @@ exports.handler = async (event) => {
       metadata: {
         supabase_user_id: userId,
         plan_id:          planId,
-        a1_count:         String(a1Qty),
+        afiliados_count:  String(afiliadosQty),
         cupom_codigo:     cupomAplicado || '',
         valor_centavos:   String(valorCentavos),
       },

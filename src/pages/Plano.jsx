@@ -89,7 +89,7 @@ function PlanCard({ plan, isCurrent, isPaying, onAssinar, effectivePrice }) {
         </div>
         {effectivePrice !== plan.price && (
           <p className="text-xs text-slate-400 mb-3">
-            R$ {plan.price},00 + {Math.round((effectivePrice - plan.price) / 35)} certif. A1 × R$ 35
+            R$ {plan.price},00 + {Math.round((effectivePrice - plan.price) / 35)} afiliado(s) × R$ 35
           </p>
         )}
         <ul className="space-y-2">
@@ -121,7 +121,7 @@ function PlanCard({ plan, isCurrent, isPaying, onAssinar, effectivePrice }) {
 }
 
 // ── Painel PIX ────────────────────────────────────────────────────
-function PixPanel({ plan, userId, couponApplied, onCouponApplied, onClose, a1Count, effectivePrice }) {
+function PixPanel({ plan, userId, couponApplied, onCouponApplied, onClose, afiliadosCount, effectivePrice }) {
   const [brCode, setBrCode]   = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState('')
@@ -143,7 +143,7 @@ function PixPanel({ plan, userId, couponApplied, onCouponApplied, onClose, a1Cou
     try {
       const res  = await fetch('/.netlify/functions/plano-pagar', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: plan.id, userId, cupomCodigo, a1Count }),
+        body: JSON.stringify({ planId: plan.id, userId, cupomCodigo }),
       })
       const data = await res.json()
       if (cancelRef.current) return
@@ -248,9 +248,9 @@ function PixPanel({ plan, userId, couponApplied, onCouponApplied, onClose, a1Cou
               <p className={`text-xs font-semibold mb-0.5 ${accent.text}`}>Valor a pagar</p>
               {couponApplied && <p className="text-xs text-slate-400 line-through">{fmtBRL(effectivePrice)}</p>}
               <p className="text-2xl font-black text-slate-900">{fmtBRL(displayAmount)}</p>
-              {!couponApplied && a1Count > 0 && (
+              {!couponApplied && afiliadosCount > 0 && (
                 <p className="text-xs text-slate-400 mt-0.5">
-                  R$ {plan.price},00 base + {a1Count}× A1 (R$ 35)
+                  R$ {plan.price},00 base + {afiliadosCount}× afiliado (R$ 35)
                 </p>
               )}
             </div>
@@ -276,7 +276,7 @@ function PixPanel({ plan, userId, couponApplied, onCouponApplied, onClose, a1Cou
 }
 
 // ── Painel Cartão (Stripe Elements) ───────────────────────────────
-function CardPanel({ plan, userId, userEmail, couponApplied, onCouponApplied, effectivePrice, a1Count }) {
+function CardPanel({ plan, userId, userEmail, couponApplied, onCouponApplied, effectivePrice, afiliadosCount }) {
   const [step, setStep]             = useState('idle') // idle | loading | form | paying | success | error
   const [clientSecret, setClientSecret] = useState(null)
   const [publishableKey, setPubKey] = useState(null)
@@ -309,7 +309,7 @@ function CardPanel({ plan, userId, userEmail, couponApplied, onCouponApplied, ef
     try {
       const res  = await fetch('/.netlify/functions/stripe-create-subscription', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: plan.id, userId, userEmail, cupomCodigo, a1Count }),
+        body: JSON.stringify({ planId: plan.id, userId, userEmail, cupomCodigo }),
       })
       const data = await res.json()
       if (!res.ok || data.error) { setStep('error'); setPayError(data.error || 'Erro ao iniciar pagamento'); return }
@@ -524,7 +524,7 @@ function CardPanel({ plan, userId, userEmail, couponApplied, onCouponApplied, ef
 }
 
 // ── Painel de pagamento (wrapper com abas PIX / Cartão) ───────────
-function PaymentPanel({ plan, userId, userEmail, onClose, a1Count, effectivePrice }) {
+function PaymentPanel({ plan, userId, userEmail, onClose, afiliadosCount, effectivePrice }) {
   const [tab, setTab]                   = useState('pix') // 'pix' | 'card'
   const [couponApplied, setCouponApplied] = useState(null)
 
@@ -572,7 +572,7 @@ function PaymentPanel({ plan, userId, userEmail, onClose, a1Count, effectivePric
             couponApplied={couponApplied}
             onCouponApplied={setCouponApplied}
             onClose={onClose}
-            a1Count={a1Count}
+            afiliadosCount={afiliadosCount}
             effectivePrice={effectivePrice}
           />
         : <CardPanel
@@ -580,7 +580,7 @@ function PaymentPanel({ plan, userId, userEmail, onClose, a1Count, effectivePric
             couponApplied={couponApplied}
             onCouponApplied={setCouponApplied}
             effectivePrice={effectivePrice}
-            a1Count={a1Count}
+            afiliadosCount={afiliadosCount}
           />
       }
 
@@ -597,7 +597,7 @@ export default function Plano() {
   const { user }  = useAuth()
   const sub       = useSubscription()
   const [payingPlan, setPayingPlan] = useState(null)
-  const [a1Count, setA1Count]       = useState(0)
+  const [afiliadosCount, setAfiliadosCount] = useState(0)
 
   // Dados de assinatura Stripe (para permitir cancelamento)
   const [stripeSubId, setStripeSubId]         = useState(null)
@@ -613,20 +613,19 @@ export default function Plano() {
 
   const fmtDate = d => d ? new Date(d).toLocaleDateString('pt-BR') : '—'
 
-  // Preço efetivo = base + R$35 por contrato com A1 configurado
+  // Preço efetivo = base + R$35 por afiliado vinculado ao usuário
   const effectivePriceOf = (planId) => PLANS[planId]
-    ? PLANS[planId].price + a1Count * 35
+    ? PLANS[planId].price + afiliadosCount * 35
     : 0
 
-  // Carrega quantidade de A1 configurados nos contratos do usuário
+  // Carrega a quantidade de afiliados (profiles com parent_user_id = usuário logado)
   useEffect(() => {
     if (!user?.id) return
     supabase
-      .from('contratos')
+      .from('profiles')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .not('cert_pfx_path', 'is', null)
-      .then(({ count }) => setA1Count(count || 0))
+      .eq('parent_user_id', user.id)
+      .then(({ count }) => setAfiliadosCount(count || 0))
   }, [user?.id])
 
   // Busca stripe_subscription_id quando há plano pago ativo e sincroniza o valor
@@ -798,7 +797,7 @@ export default function Plano() {
           userId={user?.id}
           userEmail={user?.email}
           onClose={() => setPayingPlan(null)}
-          a1Count={a1Count}
+          afiliadosCount={afiliadosCount}
           effectivePrice={effectivePriceOf(payingPlan)}
         />
       )}

@@ -62,6 +62,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
   const [certFile, setCertFile]         = useState(null)
   const [certPassword, setCertPassword] = useState('')
   const [certExistente, setCertExistente] = useState(false)
+  const [removendoCert, setRemovendoCert] = useState(false)
   const [result, setResult]   = useState(null)   // resposta da função (tela final com info do A1)
   const fileRef = useRef(null)
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
@@ -140,10 +141,35 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
   if (!/^\S+@\S+\.\S+$/.test(f.email.trim()))        pendencias.push('e-mail de login')
   if (!isEdit && f.senha.length < 8)                 pendencias.push('senha (mín. 8)')
   if (!f.company.trim() || (cnpjLen !== 11 && cnpjLen !== 14)) pendencias.push('dados da empresa')
-  if (!isEdit || !certExistente) {
-    if (!certFile || !certPassword)                  pendencias.push('certificado A1 e senha')
-  }
+  // Certificado só é obrigatório na criação; ao editar pode ficar em branco (ex.: após remover)
+  if (!isEdit && (!certFile || !certPassword))       pendencias.push('certificado A1 e senha')
   const podeSalvar = pendencias.length === 0
+
+  // ── Remover A1 + senha do afiliado (ação imediata, com confirmação) ──
+  const removerCert = async () => {
+    if (!window.confirm('Remover o certificado A1 e a senha deste afiliado? Ele ficará sem certificado até que um novo seja enviado.')) return
+    setError('')
+    setRemovendoCert(true)
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const jwt = sess?.session?.access_token || ''
+      const res = await fetch('/.netlify/functions/afiliado-salvar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+        body: JSON.stringify({ mode: 'remove-cert', afiliadoId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok) throw new Error(data.error || `Erro ao remover (${res.status})`)
+      setCertExistente(false)
+      setCertFile(null)
+      setCertPassword('')
+      if (fileRef.current) fileRef.current.value = ''
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setRemovendoCert(false)
+    }
+  }
 
   // ── Salvar ────────────────────────────────────────────────────
   const save = async () => {
@@ -435,7 +461,12 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
                   <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
                     <span className="text-xl">✅</span>
                     <p className="flex-1 text-sm text-emerald-800">Certificado já configurado para este afiliado.</p>
-                    <button onClick={() => fileRef.current?.click()} className="text-xs text-indigo-600 hover:underline font-medium">Substituir</button>
+                    <button onClick={() => fileRef.current?.click()} disabled={removendoCert}
+                      className="text-xs text-indigo-600 hover:underline font-medium disabled:opacity-50">Substituir</button>
+                    <button onClick={removerCert} disabled={removendoCert}
+                      className="text-xs text-red-600 hover:underline font-medium disabled:opacity-50">
+                      {removendoCert ? 'Removendo…' : 'Remover'}
+                    </button>
                   </div>
                 ) : (
                   <div onClick={() => fileRef.current?.click()}

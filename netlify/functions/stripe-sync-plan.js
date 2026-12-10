@@ -1,8 +1,8 @@
 // Netlify Function — sincroniza o valor da subscription Stripe com a configuração atual
-// Chamada quando: A1 muda, Plano.jsx carrega, ou qualquer atualização de contrato
+// Chamada quando: afiliado é criado, Plano.jsx carrega, ou qualquer atualização de contrato
 //
 // POST { userId }
-// Busca a subscription ativa do usuário, recalcula o valor (base + A1 + cupom)
+// Busca a subscription ativa do usuário, recalcula o valor (base + R$ 35 × afiliados + cupom)
 // e atualiza o Price se divergir. Operação idempotente — segura chamar a qualquer hora.
 
 const Stripe = require('stripe')
@@ -11,7 +11,7 @@ const BASE_VALUES = {
   essencial: 19700,
   pro:       29700,
 }
-const A1_PRICE_CENTS = 3500
+const { AFILIADO_PRICE_CENTS, contarAfiliados } = require('./_afiliados-count') // R$ 35,00 por afiliado
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -55,15 +55,8 @@ exports.handler = async (event) => {
       return { statusCode: 200, body: JSON.stringify({ ok: true, skipped: true, reason: 'Sem subscription Stripe' }) }
     }
 
-    // ── 2. Conta contratos com A1 configurado ──────────────────────
-    const a1Res = await fetch(
-      `${SUPABASE_URL}/rest/v1/contratos?user_id=eq.${userId}&cert_pfx_path=not.is.null&select=id`,
-      { headers: { 'apikey': SUPABASE_SVC, 'Authorization': `Bearer ${SUPABASE_SVC}`, 'Prefer': 'count=exact' } }
-    )
-    const a1Count = parseInt(a1Res.headers?.get?.('content-range')?.split('/')?.[1] || '0') || 0
-    // Alternativa: contar do array
-    const a1Rows = await a1Res.json()
-    const a1Qty  = Array.isArray(a1Rows) ? a1Rows.length : a1Count
+    // ── 2. Conta afiliados vinculados ao usuário (parent_user_id) ──
+    const afiliadosQty = await contarAfiliados(SUPABASE_URL, SUPABASE_SVC, userId)
 
     // ── 3. Recupera subscription do Stripe ────────────────────────
     let sub
@@ -95,7 +88,7 @@ exports.handler = async (event) => {
       return { statusCode: 200, body: JSON.stringify({ ok: true, skipped: true, reason: `planId inválido: ${planId}` }) }
     }
 
-    let novoValor = BASE_VALUES[planId] + a1Qty * A1_PRICE_CENTS
+    let novoValor = BASE_VALUES[planId] + afiliadosQty * AFILIADO_PRICE_CENTS
 
     // Se há cupom registrado na subscription, usa o valor do cupom
     const cupomCodigo = sub.metadata?.cupom_codigo || ''
@@ -119,7 +112,7 @@ exports.handler = async (event) => {
       return { statusCode: 200, body: JSON.stringify({ ok: true, updated: false, valor: novoValor / 100 }) }
     }
 
-    console.log('[stripe-sync-plan] Atualizando:', valorAtual, '→', novoValor, '| a1:', a1Qty, '| cupom:', cupomCodigo || '—', '| userId:', userId)
+    console.log('[stripe-sync-plan] Atualizando:', valorAtual, '→', novoValor, '| afiliados:', afiliadosQty, '| cupom:', cupomCodigo || '—', '| userId:', userId)
 
     // ── 6. Cria novo Price e atualiza subscription ─────────────────
     // Deriva product ID (do item atual ou do Price base)
@@ -141,7 +134,7 @@ exports.handler = async (event) => {
       product:     productId,
       metadata: {
         plan_id:      planId,
-        a1_count:     String(a1Qty),
+        afiliados_count: String(afiliadosQty),
         cupom_codigo: cupomCodigo,
       },
     })
@@ -151,7 +144,7 @@ exports.handler = async (event) => {
       proration_behavior: 'none', // aplica apenas na próxima renovação, sem cobrar diferença agora
       metadata: {
         ...sub.metadata,
-        a1_count:       String(a1Qty),
+        afiliados_count: String(afiliadosQty),
         valor_centavos: String(novoValor),
       },
     })
@@ -163,7 +156,7 @@ exports.handler = async (event) => {
         updated:      true,
         valorAnterior: valorAtual / 100,
         novoValor:    novoValor / 100,
-        a1Qty,
+        afiliadosQty,
         cupomCodigo: cupomCodigo || null,
       }),
     }

@@ -2856,6 +2856,13 @@ export default function Contratos() {
             setAfiliadoModal(null)
             loadAffiliates()
             toast(novo ? 'Afiliado criado e vinculado à sua conta!' : 'Afiliado atualizado!', 'success')
+            // Novo afiliado altera a mensalidade (R$ 35 por afiliado): sincroniza a assinatura Stripe
+            if (novo && user?.id) {
+              fetch('/.netlify/functions/stripe-sync-plan', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: user.id }),
+              }).catch(() => {})
+            }
           }}/>
       )}
       {scanning && <ScanModal contract={scanning} onClose={() => setScanning(null)} onToast={toast}/>}

@@ -81,7 +81,31 @@ async function handle(event) {
   if (mode === 'get')    return await modoGet(callerId, body)
   if (mode === 'create') return await modoCreate(callerId, body)
   if (mode === 'update') return await modoUpdate(callerId, body)
-  return json(400, { error: 'mode inválido (get | create | update)' })
+  if (mode === 'remove-cert') return await modoRemoverCert(callerId, body)
+  return json(400, { error: 'mode inválido (get | create | update | remove-cert)' })
+}
+
+// ── remove-cert: apaga o A1 e a senha do afiliado (deixa em branco) ─
+async function modoRemoverCert(callerId, { afiliadoId }) {
+  const deny = await assertIsParent(callerId, afiliadoId)
+  if (deny) return deny
+
+  const cur  = await restGet(`profiles?id=eq.${afiliadoId}&select=nfse_cert_path`)
+  const path = cur?.[0]?.nfse_cert_path
+
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${afiliadoId}`, {
+    method: 'PATCH', headers: { ...adminHeaders(), Prefer: 'return=minimal' },
+    body: JSON.stringify({ nfse_cert_path: null, nfse_cert_password_enc: null }),
+  })
+  if (!r.ok) return json(500, { error: `Erro ao remover certificado: ${await r.text()}` })
+
+  // Apaga o arquivo do Storage (best-effort: o perfil já está limpo)
+  if (path) {
+    await fetch(`${SUPABASE_URL}/storage/v1/object/certificados-nfse/${path}`, {
+      method: 'DELETE', headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
+    }).catch(() => {})
+  }
+  return json(200, { ok: true })
 }
 
 // ── get: e-mail de login do afiliado ──────────────────────────────
