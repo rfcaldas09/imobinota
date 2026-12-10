@@ -175,6 +175,10 @@ async function handle(event) {
     if (!cod) return null
     const [major, minor] = cod.split('.')
     if (!major) return null
+    // Item 99 (locação, cessão, arrendamento etc.): os códigos específicos 99.02/99.03/99.04
+    // (NT SE/CGNFS-e 007/2026) ainda não estão na lista de produção (E0310).
+    // Orientação transitória do Portal NFS-e: usar 99.01.01 (outros serviços sem incidência de ISSQN e ICMS).
+    if (major === '99') return '990101'
     return major.padStart(2, '0') + (minor || '01').padStart(2, '0') + '01'
   }
 
@@ -817,7 +821,7 @@ ${cfg.imovel ? `<infObra>\n<BemImovel>\n` +
 </vServPrest>
 <trib>
 <tribMun>
-<tribISSQN>1</tribISSQN>
+<tribISSQN>${cfg.cTribNac && String(cfg.cTribNac).startsWith('99') ? 4 : 1}</tribISSQN>
 <tpRetISSQN>${tpRetISSQN}</tpRetISSQN>
 ${tpRetISSQN === 2 && isSimples ? `<pAliq>${cfg.aliquota}</pAliq>\n` : ''}</tribMun>
 ${hasRetFed ? `<tribFed>\n${tribFedInnerXml}</tribFed>\n` : ''}${totTribXml}
