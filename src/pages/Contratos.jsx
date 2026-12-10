@@ -1395,6 +1395,19 @@ function DocModal({ type, contract: c, onClose, onToast }) {
         codigoNbs:          c.codNbs || null,   // NBS por contrato — para nfse-emitir-focus.js
         codNbs:             c.codNbs || null,   // NBS por contrato — para nfse-emitir.js (padrão)
         vencimento_boleto:  vencimentoBoleto || null,
+        // Grupo IBSCBS/imovel da DPS (E0932): mesmo formato enviado por Cobrancas.jsx
+        imovel: (c.imovelCib || c.imovelCep) ? {
+          cib:             c.imovelCib             || null,
+          inscricaoFiscal: c.imovelInscricaoFiscal || null,
+          finalidade:      c.imovelFinalidade      || null,
+          logradouro:      c.imovelLogradouro      || '',
+          numero:          c.imovelNumero          || 'S/N',
+          complemento:     c.imovelComplemento     || null,
+          bairro:          c.imovelBairro          || '',
+          cep:             c.imovelCep             || '',
+          codMun:          c.imovelCodMun          || '',
+          munNome:         c.imovelMunNome         || '',
+        } : null,
         retencoes: {
           tpRetISSQN: c.issRetido ? 2 : 1,
           pIRRF:   parsePct(c.pIRRF),
