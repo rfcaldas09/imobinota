@@ -1759,11 +1759,21 @@ export default function Config() {
                 )}
 
                 {cnabForm.banco === 'caixa' && (
-                  <Row label="Código do Cedente" hint="7 dígitos fornecidos pela Caixa (já inclui o DV). Ex: 0935847">
-                    <Inp value={cnabForm.cedente || ''} onChange={e => cnabFormSet('cedente', e.target.value.replace(/\D/g, '').slice(0, 7))}
-                      onBlur={() => { if (cnabForm.cedente) cnabFormSet('cedente', cnabForm.cedente.padStart(7, '0')) }}
-                      placeholder="0935847" mono />
-                  </Row>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-2">
+                      <Row label="Código do Cedente" hint="7 dígitos fornecidos pela Caixa. Ex: 0935847">
+                        <Inp value={cnabForm.cedente || ''} onChange={e => cnabFormSet('cedente', e.target.value.replace(/\D/g, '').slice(0, 7))}
+                          onBlur={() => { if (cnabForm.cedente) cnabFormSet('cedente', cnabForm.cedente.padStart(7, '0')) }}
+                          placeholder="0935847" mono />
+                      </Row>
+                    </div>
+                    <div>
+                      <Row label="DV do Cedente" hint="Informado pela Caixa. Vazio = calculado automaticamente.">
+                        <Inp value={cnabForm.cedente_dv || ''} onChange={e => cnabFormSet('cedente_dv', e.target.value.replace(/\D/g, '').slice(0, 1))}
+                          placeholder="1" mono />
+                      </Row>
+                    </div>
+                  </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-3">

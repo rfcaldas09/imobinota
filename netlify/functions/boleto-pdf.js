@@ -218,15 +218,36 @@ function buildBarcode({ convenio, conta, contaDv, carteira, seq, vencimento, val
 //  Caixa Econômica Federal (104) — SIGCB
 // ══════════════════════════════════════════════════════════
 
+/** DV do código do beneficiário Caixa (Módulo 11, pesos 2-9 da direita, sobre os 6 dígitos).
+ *  Resultado 10 ou 11 → 0. */
+function dvCodigoBeneficiarioCaixa(code6) {
+  let soma = 0
+  for (let i = code6.length - 1, k = 0; i >= 0; i--, k++) soma += parseInt(code6[i]) * (2 + (k % 8))
+  const dv = 11 - (soma % 11)
+  return dv > 9 ? 0 : dv
+}
+
+/** Resolve os dados do beneficiário Caixa a partir do cadastro (cnab_config).
+ *  - code7: código do cedente (7 dígitos) informado no cadastro
+ *  - code6: 6 dígitos usados no campo livre (posições 2-7 do código)
+ *  - dv: DV informado no cadastro (cedente_dv); se vazio, calculado por módulo 11 */
+function resolverBeneficiarioCaixa(cc) {
+  const code7 = N(cc.cedente || '0', 7)
+  const code6 = code7.slice(1)
+  const informado = String(cc.cedente_dv ?? '').replace(/\D/g, '').slice(0, 1)
+  const calculado = String(dvCodigoBeneficiarioCaixa(code6))
+  if (informado && informado !== calculado) {
+    console.warn(`[boleto-pdf] Caixa: DV do cedente informado (${informado}) difere do calculado (${calculado}) — usando o informado`)
+  }
+  return { code7, code6, dv: informado || calculado }
+}
+
 /** Campo livre SIGCB (25 dígitos).
- *  cedenteCode: código cedente de 7 dígitos (ex: '0935847')
- *  dvMod10 já definido acima */
-function campoLivreCaixaPdf(cedenteCode, seq) {
-  const code     = N(cedenteCode, 7)
-  const cedente5 = code.slice(1, 6)   // posições 2-6
-  const dvCed    = code.slice(6)       // posição 7
+ *  ben: { code6, dv } (ver resolverBeneficiarioCaixa) */
+function campoLivreCaixaPdf(ben, seq) {
   const seq9     = N(String(seq).replace(/\D/g, ''), 9)
-  const payload  = cedente5 + dvCed + '1' + '000' + '1' + '000' + '4' + seq9  // 24 chars
+  // código beneficiário(6) + DV(1) + NN seq1(3) + const(1) + NN seq2(3) + const(1) + NN seq3(9)
+  const payload  = ben.code6 + ben.dv + '000' + '1' + '000' + '4' + seq9  // 24 chars
   // DV do campo livre (pos. 25): Módulo 11 (pesos 2-9, da direita) sobre os 24 dígitos anteriores;
   // resto → 11 - resto, e se o resultado for > 9 o DV é 0. Validado contra boleto homologado pela Caixa.
   let soma = 0
@@ -248,7 +269,7 @@ function dvNossoNumeroCaixa(nn17) {
 }
 
 /** Código de barras Caixa SIGCB (44 dígitos) */
-function buildBarcodeCaixa({ cedente, seq, vencimento, valor }) {
+function buildBarcodeCaixa({ ben, seq, vencimento, valor }) {
   const banco  = '104'
   const moeda  = '9'
   const fStr   = String(fatorVencimento(vencimento)).padStart(4, '0')
@@ -256,7 +277,7 @@ function buildBarcodeCaixa({ cedente, seq, vencimento, valor }) {
     parseFloat(String(valor).replace(/[^\d,.]/g, '').replace(',', '.')) * 100
   )
   const vStr  = String(vCents).padStart(10, '0')
-  const cl    = campoLivreCaixaPdf(cedente, seq)   // 25 chars
+  const cl    = campoLivreCaixaPdf(ben, seq)   // 25 chars
   const semDV = banco + moeda + fStr + vStr + cl
   const dv    = dvMod11Barcode(semDV)
   return banco + moeda + String(dv) + fStr + vStr + cl
@@ -1376,16 +1397,17 @@ async function handle(event) {
       bankLogoH      = 180
     } else if (isCaixa) {
       // ── Caixa (104) SIGCB ──
-      const cedenteCode = N(cc.cedente || '0000000', 7)
+      const ben         = resolverBeneficiarioCaixa(cc)
+      const cedenteCode = ben.code7
       const seq9        = N(String(seq).replace(/\D/g, ''), 9)
       const nn17        = `14000000${seq9}`
       const nnDv        = dvNossoNumeroCaixa(nn17)
 
-      barcode = buildBarcodeCaixa({ cedente: cedenteCode, seq, vencimento: venc, valor })
+      barcode = buildBarcodeCaixa({ ben, seq, vencimento: venc, valor })
 
       nossoNumeroFmt  = `${nn17}-${nnDv}`
       agenciaLabel    = 'AGÊNCIA / CÓD. CEDENTE'
-      agenciaValue    = `${N(cc.agencia || '0', 4)} / ${cedenteCode}-${cc.conta_dv || '0'}`
+      agenciaValue    = `${N(cc.agencia || '0', 4)} / ${cedenteCode}-${ben.dv}`
       bankCode        = '104-0'
       bankLabel       = 'CAIXA'
       numeroDocumento = String(seq)
