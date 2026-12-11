@@ -207,8 +207,14 @@ export const MUNICIPIOS_SUL = [
   { ibge:'4209458', nome:'Lajeado Grande — SC',                 nac:true  },
   { ibge:'4215695', nome:'Santiago do Sul — SC',                nac:true  },
   { ibge:'4213906', nome:'Presidente Castello Branco — SC',     nac:true  },
+  // São José passou a integrar direto com o Emissor Nacional (SEFIN) — dez/2026
+  { ibge:'4216602', nome:'São José — SC',                       nac:true  },
+  // Rio do Sul: Emissor Nacional já disponível para PJ (facultativo), obrigatório a partir de 01/01/2027
+  // (fonte: Secretaria Municipal de Fazenda de Rio do Sul, 07/12/2026)
+  { ibge:'4214805', nome:'Rio do Sul — SC',                     nac:true  },
   // ── SANTA CATARINA — Sistema Próprio (sem integração nacional) ──────────────
-  { ibge:'4216602', nome:'São José — SC',                       nac:false },
+  // Indaial: sistema municipal próprio (AtendeNet). Sem confirmação de adesão ao Emissor Nacional.
+  { ibge:'4207502', nome:'Indaial — SC',                        nac:false },
   { ibge:'4215802', nome:'São Bento do Sul — SC',               nac:false },
   { ibge:'4211900', nome:'Palhoça — SC',                        nac:false },
   // ── RIO GRANDE DO SUL ───────────────────────────────────────────────────────
@@ -226,6 +232,10 @@ export const MUNICIPIOS_SUL = [
   { ibge:'4119905', nome:'Ponta Grossa — PR',    nac:false },
   { ibge:'4104808', nome:'Cascavel — PR',        nac:false },
 ]
+
+// Lista para exibição: ordem alfabética (ignora acentos/caixa). "Outro" é adicionado por último nas telas.
+export const MUNICIPIOS_SUL_ORDENADOS = [...MUNICIPIOS_SUL].sort((a, b) =>
+  a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }))
 
 // Alíquota ISS sugerida por município (confirmar com a prefeitura)
 // SC: mínimo legal 2% (LC 157/2016). Novas cidades adicionadas com 2% padrão.

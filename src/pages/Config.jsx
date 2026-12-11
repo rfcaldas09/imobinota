@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { useNfseReadiness } from '../contexts/NfseReadinessContext'
 import { LC116 } from '../lib/lc116'
-import { MUNICIPIOS_SUL } from '../lib/municipios'
+import { MUNICIPIOS_SUL, MUNICIPIOS_SUL_ORDENADOS } from '../lib/municipios'
 import { CST_OPTIONS, CINDOP_OPTIONS, CST_MIGRATION } from '../lib/reforma-tributaria'
 import { CCLASSTRIB_OPTIONS } from '../lib/lc116-reforma'
 import { getReformaByLc116 } from '../lib/lc116-reforma'
@@ -1135,7 +1135,7 @@ export default function Config() {
                       set('municipioNome', opt?.nome || '')
                     }}>
                     <option value="">— Selecione o município —</option>
-                    {MUNICIPIOS_SUL.map(m => (
+                    {MUNICIPIOS_SUL_ORDENADOS.map(m => (
                       <option key={m.ibge} value={m.ibge}>{m.nac ? '✅' : '⚠️'} {m.nome}</option>
                     ))}
                     <option value="outro">Outro (digitar IBGE abaixo)</option>

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { MUNICIPIOS_SUL, ISS_IBGE } from '../lib/municipios'
+import { MUNICIPIOS_SUL, MUNICIPIOS_SUL_ORDENADOS, ISS_IBGE } from '../lib/municipios'
 
 // ── Códigos LC 116/2003 — lista completa ──────────────────────────────────────
 const LC116 = [
@@ -497,7 +497,7 @@ function StepFiscal({ ibge, setIbge, ibgeNome, setIbgeNome, codServico, setCodSe
   })
   const [servOpen,    setServOpen]    = useState(false)
 
-  const filteredMun = MUNICIPIOS_SUL.filter(m =>
+  const filteredMun = MUNICIPIOS_SUL_ORDENADOS.filter(m =>
     m.nome.toLowerCase().includes(ibgeSearch.toLowerCase())
   )
   const filteredServ = LC116.filter(s =>

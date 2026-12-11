@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { MUNICIPIOS_SUL } from '../lib/municipios'
+import { MUNICIPIOS_SUL, MUNICIPIOS_SUL_ORDENADOS } from '../lib/municipios'
 import { CST_OPTIONS, CINDOP_OPTIONS, CST_MIGRATION } from '../lib/reforma-tributaria'
 import { CCLASSTRIB_OPTIONS, getReformaByLc116 } from '../lib/lc116-reforma'
 import NbsPicker from './NbsPicker'
@@ -352,7 +352,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
                       set('municipioNome', opt?.nome || '')
                     }}>
                     <option value="">— Selecione o município —</option>
-                    {MUNICIPIOS_SUL.map(m => (
+                    {MUNICIPIOS_SUL_ORDENADOS.map(m => (
                       <option key={m.ibge} value={m.ibge}>{m.nac ? '✅' : '⚠️'} {m.nome}</option>
                     ))}
                     <option value="outro">Outro (digitar IBGE abaixo)</option>
