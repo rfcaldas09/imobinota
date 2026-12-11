@@ -227,7 +227,12 @@ function campoLivreCaixaPdf(cedenteCode, seq) {
   const dvCed    = code.slice(6)       // posição 7
   const seq9     = N(String(seq).replace(/\D/g, ''), 9)
   const payload  = cedente5 + dvCed + '1' + '000' + '1' + '000' + '4' + seq9  // 24 chars
-  return payload + String(dvMod10(seq9))  // 25 chars — DV calculado só sobre seq9 (Caixa SIGCB)
+  // DV do campo livre (pos. 25): Módulo 11 (pesos 2-9, da direita) sobre os 24 dígitos anteriores;
+  // resto → 11 - resto, e se o resultado for > 9 o DV é 0. Validado contra boleto homologado pela Caixa.
+  let soma = 0
+  for (let i = payload.length - 1, k = 0; i >= 0; i--, k++) soma += parseInt(payload[i]) * (2 + (k % 8))
+  const dvCl = 11 - (soma % 11)
+  return payload + String(dvCl > 9 ? 0 : dvCl)  // 25 chars
 }
 
 /** DV do Nosso Número Caixa SIGCB (Módulo 11, Anexo IV).
