@@ -381,7 +381,7 @@ function TabUsuarios() {
                 <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Recorr. ✅</th>
                 <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Total emitido</th>
                 <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Cadastro</th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Contabil.</th>
+                <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Tipo de empresa</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Afiliado de</th>
                 <th className="px-4 py-3"></th>
               </tr>
@@ -429,13 +429,15 @@ function TabUsuarios() {
                     <button
                       onClick={() => handleToggleContabilidade(u)}
                       disabled={toggling === `${u.id}-contab`}
-                      title={u.is_contabilidade ? 'Desativar modo contabilidade' : 'Ativar modo contabilidade'}
+                      title={u.is_contabilidade
+                        ? 'Tipo: Contabilidade / Imobiliária (clique para mudar para Outros)'
+                        : 'Tipo: Outros (clique para mudar para Contabilidade / Imobiliária)'}
                       className={`text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors disabled:opacity-40 ${
                         u.is_contabilidade
                           ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
                           : 'bg-slate-100 text-slate-400 hover:bg-amber-50 hover:text-amber-600'
                       }`}>
-                      {toggling === `${u.id}-contab` ? '…' : u.is_contabilidade ? '✓ Ativo' : '— Off'}
+                      {toggling === `${u.id}-contab` ? '…' : u.is_contabilidade ? 'Contab. / Imob.' : 'Outros'}
                     </button>
                   </td>
                   <td className="px-4 py-3 text-center min-w-[160px]">

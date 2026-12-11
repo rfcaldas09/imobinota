@@ -91,6 +91,7 @@ export function AuthProvider({ children }) {
       user, loading,
       isContabilidade, controlaGarantidora,
       parentUserId, isAffiliate,
+      reloadProfile: () => loadProfile(user?.id),
       signIn, signUp, signOut,
     }}>
       {children}

@@ -9,6 +9,7 @@ import { CST_OPTIONS, CINDOP_OPTIONS, CST_MIGRATION } from '../lib/reforma-tribu
 import { CCLASSTRIB_OPTIONS } from '../lib/lc116-reforma'
 import { getReformaByLc116 } from '../lib/lc116-reforma'
 import NbsPicker from '../components/NbsPicker'
+import { TIPOS_EMPRESA, tipoEmpresaFromContabilidade, tipoEmpresaInfo } from '../lib/tipoEmpresa'
 
 // ── Salva senha do certificado via função server-side (criptografa com NFSE_CERT_KEY) ─
 async function salvarSenhaCert(password, certPath, jwt) {
@@ -338,7 +339,7 @@ function FocusSyncPanel({ f, set, userId }) {
 }
 
 export default function Config() {
-  const { user, isContabilidade, controlaGarantidora } = useAuth()
+  const { user, isContabilidade, controlaGarantidora, reloadProfile } = useAuth()
   const { refresh: refreshNfse } = useNfseReadiness()
   const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab]           = useState(() => {
@@ -469,7 +470,8 @@ export default function Config() {
           telefone:            data?.telefone              || user.phone || '',
           emailContato:        data?.email_contato         || user.email || '',
           controlaGarantidora: !!data?.controla_garantidora,
-          certOk:              !!data?.nfse_cert_path,
+          tipoEmpresa:         tipoEmpresaFromContabilidade(!!data?.is_contabilidade),
+          certOk:             !!data?.nfse_cert_path,
           certNome:     data?.nfse_cert_path ? data.nfse_cert_path.split('/').pop() : '',
           certPassword: '',
           // certSenhaOk é estado separado (fora de f) — atualizado abaixo
@@ -617,6 +619,7 @@ export default function Config() {
         telefone:             f.telefone,
         email_contato:        f.emailContato,
         controla_garantidora: f.controlaGarantidora,
+        is_contabilidade:     tipoEmpresaInfo(f.tipoEmpresa).isContabilidade,
       })
       // Salva senha do certificado se preenchida (campo fica na aba Empresa)
       const certPwdValue = certPasswordRef.current?.value || f.certPassword
@@ -761,6 +764,7 @@ export default function Config() {
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
     refreshNfse()   // atualiza o banner de pendências
+    if (tab === 'empresa') reloadProfile?.()   // tipo de empresa libera/oculta menus e telas
 
     // Atualiza state local da aba API após salvar com sucesso
     if (tab === 'api') {
@@ -891,6 +895,17 @@ export default function Config() {
                     <Inp value={f.emailContato} onChange={e => set('emailContato', e.target.value)} type="email" placeholder="contato@empresa.com.br"/>
                   </div>
                 </div>
+                <Row label="Tipo de empresa">
+                  <select
+                    value={f.tipoEmpresa || 'outros'}
+                    onChange={e => set('tipoEmpresa', e.target.value)}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                    {TIPOS_EMPRESA.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Define os recursos disponíveis no sistema (ex.: afiliados e telas de gestão para Contabilidade / Imobiliária).
+                  </p>
+                </Row>
                 {/* Funcionalidade Garantidora */}
                 <label className="flex items-start gap-2.5 cursor-pointer select-none pt-1">
                   <input
