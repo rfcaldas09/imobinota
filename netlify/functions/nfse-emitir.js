@@ -76,16 +76,21 @@ async function handle(event) {
 
   // ── 1. Carrega configuração NFS-e do perfil ─────────────────────
   console.log('[nfse-emitir] carregando perfil userId:', userId)
-  const profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY,
+  const profSelect = (extra) =>
     `profiles?id=eq.${userId}&select=company_name,cnpj,inscricao_municipal,` +
     `nfse_municipio_ibge,nfse_municipio_nome,nfse_codigo_servico,nfse_desc_servico,nfse_serie,` +
     `nfse_ultimo_numero,nfse_cert_path,nfse_cert_password_enc,` +
     `nfse_logradouro,nfse_numero_end,nfse_bairro,nfse_cep,` +
-    `regime_tributario,aliquota_iss,aliquota_simples,` +
+    `regime_tributario,aliquota_iss,${extra}` +
     `nfse_nbs,nfse_cst,nfse_cindop,nfse_cclasstrib,` +
     `email_provider,from_name,reply_to,email_subject,email_body,` +
     `smtp_host,smtp_port,smtp_user,smtp_pass,smtp_encryption,from_email`
-  )
+  let profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('aliquota_simples,'))
+  if (profRes.status === 400) {
+    // Coluna aliquota_simples ainda não criada (migration pendente) → segue sem ela
+    console.warn('[nfse-emitir] select com aliquota_simples falhou (400) — tentando sem a coluna. Rode a migration 20261214_aliquota_simples.sql')
+    profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect(''))
+  }
   if (!profRes.ok) throw new Error(`Erro ao buscar perfil: ${profRes.status}`)
   const profiles = await profRes.json()
   const p = profiles[0]

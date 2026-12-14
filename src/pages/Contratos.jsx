@@ -1166,6 +1166,18 @@ function ContractForm({ initial, onSave, onClose, title, saveLabel, accentColor 
                   {f.certPfxPath && !certUploading && (
                     <span className="text-xs text-emerald-600 font-medium">✓ Certificado salvo</span>
                   )}
+                  {f.certPfxPath && !certUploading && (
+                    <button type="button"
+                      onClick={() => {
+                        if (!window.confirm('Remover o certificado A1 deste contrato? As próximas notas usarão o certificado da sua conta. A remoção só vale depois de "Salvar Alterações".')) return
+                        set('certPfxPath', '')
+                        set('certSenha', '')
+                        setCertMsg({ ok: true, msg: 'Certificado removido deste contrato. Clique em "Salvar Alterações" para confirmar.' })
+                      }}
+                      className="ml-auto px-3 py-2 text-xs font-semibold border border-red-200 text-red-600 rounded-lg hover:bg-red-50">
+                      🗑 Remover certificado
+                    </button>
+                  )}
                 </div>
                 {certMsg && (
                   <p className={`text-xs px-2 py-1 rounded ${certMsg.ok ? 'text-emerald-700 bg-emerald-50' : 'text-red-600 bg-red-50'}`}>
@@ -2435,7 +2447,8 @@ export default function Contratos() {
         imovel_mun_nome:         data.imovelMunNome          || null,
         cod_nbs:                 data.codNbs                 || null,
         cert_pfx_path:           data.certPfxPath            || null,
-        ...(data.certSenha ? { cert_senha: data.certSenha } : {}),
+        // senha informada → grava; certificado removido → limpa a senha; senão mantém a existente
+        ...(data.certSenha ? { cert_senha: data.certSenha } : (!data.certPfxPath ? { cert_senha: null } : {})),
         status:                        data.status,
         // Gestão legado
         num_contrato:            data.numContrato      || null,
