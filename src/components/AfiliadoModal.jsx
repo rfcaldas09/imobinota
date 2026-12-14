@@ -26,7 +26,7 @@ const TABS = [
 const EMPTY = {
   email: '', senha: '',
   company: '', cnpj: '', inscMun: '', telefone: '', emailContato: '',
-  regime: 'simples', aliquota: '',
+  regime: 'simples', aliquota: '', aliquotaSimples: '',
   retIRRF: '', retCSLL: '', retCOFINS: '', retPIS: '', retINSS: '',
   municipioIbge: '', municipioNome: '', codigoServico: '6.04', descServico: '',
   logradouro: '', numeroEnd: '', bairro: '', cep: '', numeroInicial: '1',
@@ -94,7 +94,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
         const jwt = sess?.session?.access_token || ''
         const [{ data }, emailRes] = await Promise.all([
           supabase.from('profiles').select(
-            'company_name, cnpj, inscricao_municipal, telefone, email_contato, regime_tributario, aliquota_iss,' +
+            'company_name, cnpj, inscricao_municipal, telefone, email_contato, regime_tributario, aliquota_iss, aliquota_simples,' +
             'ret_irrf, ret_csll, ret_cofins, ret_pis, ret_inss,' +
             'nfse_municipio_ibge, nfse_municipio_nome, nfse_codigo_servico, nfse_desc_servico,' +
             'nfse_logradouro, nfse_numero_end, nfse_bairro, nfse_cep, nfse_ultimo_numero,' +
@@ -121,6 +121,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
           emailContato: data?.email_contato || '',
           regime:       data?.regime_tributario || 'simples',
           aliquota:     data?.aliquota_iss || '',
+          aliquotaSimples: data?.aliquota_simples || '',
           retIRRF: ret(data?.ret_irrf), retCSLL: ret(data?.ret_csll), retCOFINS: ret(data?.ret_cofins),
           retPIS: ret(data?.ret_pis), retINSS: ret(data?.ret_inss),
           municipioIbge: data?.nfse_municipio_ibge || '',
@@ -207,7 +208,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
       const profile = {
         company_name: f.company.trim(), cnpj: cnpjDigits, inscricao_municipal: f.inscMun,
         telefone: f.telefone, email_contato: f.emailContato || f.email.trim(),
-        regime_tributario: f.regime, aliquota_iss: f.aliquota,
+        regime_tributario: f.regime, aliquota_iss: f.aliquota, aliquota_simples: f.aliquotaSimples || null,
         ret_irrf: parseRet(f.retIRRF), ret_csll: parseRet(f.retCSLL), ret_cofins: parseRet(f.retCOFINS),
         ret_pis: parseRet(f.retPIS), ret_inss: parseRet(f.retINSS),
         nfse_municipio_ibge: ibge, nfse_municipio_nome: f.municipioNome,
@@ -359,6 +360,12 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
                   <Row label="Alíquota ISS (%)">
                     <Inp value={f.aliquota} onChange={e => set('aliquota', maskAliquota(e.target.value))} placeholder="2,00"/>
                   </Row>
+                  {(f.regime === 'simples' || f.regime === 'mei') && (
+                    <Row label="Alíquota efetiva do Simples (%)">
+                      <Inp value={f.aliquotaSimples} onChange={e => set('aliquotaSimples', maskAliquota(e.target.value))} placeholder="Ex.: 6,00 (do DAS)"/>
+                      <p className="text-xs text-slate-400 mt-1">Aparece em "Totais aproximados dos tributos". Vazio = usa a alíquota de ISS.</p>
+                    </Row>
+                  )}
                 </div>
 
                 <Row label="Município de prestação do serviço">

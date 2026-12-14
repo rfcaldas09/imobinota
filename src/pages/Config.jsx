@@ -417,6 +417,7 @@ export default function Config() {
     // Fiscal
     regime:    'simples',
     aliquota:  '5,00',
+    aliquotaSimples: '',
     // NFS-e
     municipioIbge: '',
     municipioNome: '',
@@ -497,6 +498,7 @@ export default function Config() {
           // Fiscal
           regime:   data?.regime_tributario  || 'simples',
           aliquota: data?.aliquota_iss       || '',
+          aliquotaSimples: data?.aliquota_simples || '',
           // Retenções federais padrão (null = não configurado → usa padrão nacional)
           retIRRF:   data?.ret_irrf   != null ? String(data.ret_irrf).replace('.', ',')   : '',
           retCSLL:   data?.ret_csll   != null ? String(data.ret_csll).replace('.', ',')   : '',
@@ -684,6 +686,7 @@ export default function Config() {
       Object.assign(payload, {
         regime_tributario:  f.regime,
         aliquota_iss:       f.aliquota,
+        aliquota_simples:   f.aliquotaSimples || null,
         ret_irrf:   parseRet(f.retIRRF),
         ret_csll:   parseRet(f.retCSLL),
         ret_cofins: parseRet(f.retCOFINS),
@@ -1113,6 +1116,13 @@ export default function Config() {
                 <Inp value={f.aliquota} onChange={e => set('aliquota', maskAliquota(e.target.value))} placeholder="2,00"/>
                 <p className="text-xs text-slate-400 mt-1">Confirme com a prefeitura do seu município. Geralmente entre 2% e 5%.</p>
               </div>
+              {(f.regime === 'simples' || f.regime === 'mei') && (
+                <div>
+                  <label className="text-xs font-medium text-slate-500 block mb-1">Alíquota efetiva do Simples Nacional (%)</label>
+                  <Inp value={f.aliquotaSimples} onChange={e => set('aliquotaSimples', maskAliquota(e.target.value))} placeholder="Ex.: 6,00 (alíquota efetiva do DAS)"/>
+                  <p className="text-xs text-slate-400 mt-1">Aparece na NFS-e em "Totais aproximados dos tributos" (Lei 12.741). Se vazio, usa a alíquota de ISS.</p>
+                </div>
+              )}
             </div>
           </Section>
 

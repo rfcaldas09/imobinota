@@ -81,7 +81,7 @@ async function handle(event) {
     `nfse_municipio_ibge,nfse_municipio_nome,nfse_codigo_servico,nfse_desc_servico,nfse_serie,` +
     `nfse_ultimo_numero,nfse_cert_path,nfse_cert_password_enc,` +
     `nfse_logradouro,nfse_numero_end,nfse_bairro,nfse_cep,` +
-    `regime_tributario,aliquota_iss,` +
+    `regime_tributario,aliquota_iss,aliquota_simples,` +
     `nfse_nbs,nfse_cst,nfse_cindop,nfse_cclasstrib,` +
     `email_provider,from_name,reply_to,email_subject,email_body,` +
     `smtp_host,smtp_port,smtp_user,smtp_pass,smtp_encryption,from_email`
@@ -220,7 +220,12 @@ async function handle(event) {
     // Só inclui se o usuário configurou um código puramente numérico em Configurações → Fiscal
     cTribMun:      /^\d+$/.test((p.nfse_codigo_servico || '').trim()) ? p.nfse_codigo_servico.trim() : null,
     aliquota:      parseFloat((p.aliquota_iss || '2').toString().replace(',', '.')).toFixed(2),
-    logradouro:    p.nfse_logradouro || 'Endereço não informado',
+    // Alíquota efetiva do Simples (DAS) para totTrib/pTotTribSN; vazio → cai no ISS (legado)
+    aliquotaSimples: (() => {
+      const v = parseFloat(String(p.aliquota_simples || '').replace(',', '.'))
+      return v > 0 ? v.toFixed(2) : null
+    })(),
+    logradouro:   p.nfse_logradouro || 'Endereço não informado',
     numeroEnd:     p.nfse_numero_end || 's/n',
     bairro:        p.nfse_bairro || '',
     cep:           digits(p.nfse_cep || '').slice(0, 8),
@@ -669,7 +674,7 @@ function buildDpsXml(cfg, cob, homologacao) {
   //   ME/EPP NÃO pode usar indTotTrib (E0712)
   let totTribXml
   if (isSimples) {
-    totTribXml = `<totTrib><pTotTribSN>${cfg.aliquota}</pTotTribSN></totTrib>`
+    totTribXml = `<totTrib><pTotTribSN>${cfg.aliquotaSimples || cfg.aliquota}</pTotTribSN></totTrib>`
   } else {
     // Não-Simples: totTrib → pTotTrib → pTotTribFed (soma das alíquotas federais retidas)
     // Estrutura confirmada pelos erros do SEFIN:

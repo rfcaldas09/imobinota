@@ -30,7 +30,7 @@ const CORS = {
 // Colunas de profiles que a contabilidade pode definir para o afiliado
 const PROFILE_COLS = new Set([
   'company_name', 'cnpj', 'inscricao_municipal', 'telefone', 'email_contato',
-  'regime_tributario', 'aliquota_iss',
+  'regime_tributario', 'aliquota_iss', 'aliquota_simples',
   'ret_irrf', 'ret_csll', 'ret_cofins', 'ret_pis', 'ret_inss',
   'nfse_municipio_ibge', 'nfse_municipio_nome', 'nfse_codigo_servico', 'nfse_desc_servico',
   'nfse_serie', 'nfse_logradouro', 'nfse_numero_end', 'nfse_bairro', 'nfse_cep',
@@ -150,7 +150,7 @@ async function modoCreate(callerId, { email, password, profile, cert }) {
   if (!afiliadoId) return json(500, { error: 'Usuário criado sem id' })
 
   // 2. Grava o profile (upsert — pode já existir por trigger de signup)
-  const row = { id: afiliadoId, parent_user_id: callerId, is_contabilidade: false, ...pickProfile(profile) }
+  const row = { id: afiliadoId, parent_user_id: callerId, is_contabilidade: false, ...(await completarMunicipioNome(pickProfile(profile))) }
   if (row.nfse_ultimo_numero == null) row.nfse_ultimo_numero = 0
   if (!row.nfse_serie) row.nfse_serie = 'NFSE'
   const up = await fetch(`${SUPABASE_URL}/rest/v1/profiles?on_conflict=id`, {
@@ -209,7 +209,7 @@ async function modoUpdate(callerId, { afiliadoId, email, password, profile, cert
     cert = { ...cert, existingPath: path }
   }
 
-  const patch = pickProfile(profile)
+  const patch = await completarMunicipioNome(pickProfile(profile))
 
   // Não deixa recuar a numeração para um número já usado
   if (patch.nfse_ultimo_numero != null) {
@@ -271,6 +271,23 @@ function pickProfile(profile) {
   const out = {}
   for (const [k, v] of Object.entries(profile || {})) {
     if (PROFILE_COLS.has(k)) out[k] = v === '' ? null : v
+  }
+  return out
+}
+
+// Garante nfse_municipio_nome quando há IBGE (município fora da lista chega só com o código).
+// O PDF da NFS-e usa esse nome; vazio gerava cabeçalho errado.
+async function completarMunicipioNome(out) {
+  const ibge = String(out.nfse_municipio_ibge || '')
+  if (!/^\d{7}$/.test(ibge) || out.nfse_municipio_nome) return out
+  try {
+    const r = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/municipios/${ibge}`)
+    if (!r.ok) return out
+    const d = await r.json()
+    const uf = d?.microrregiao?.mesorregiao?.UF?.sigla || d?.['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla || ''
+    if (d?.nome) out.nfse_municipio_nome = uf ? `${d.nome} — ${uf}` : d.nome
+  } catch (e) {
+    console.warn('[afiliado-salvar] lookup município IBGE falhou:', e?.message)
   }
   return out
 }
