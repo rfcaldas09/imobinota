@@ -1174,7 +1174,7 @@ function ContractForm({ initial, onSave, onClose, title, saveLabel, accentColor 
                 )}
                 <div>
                   <label className="text-xs font-medium text-slate-500 block mb-1">Senha do certificado</label>
-                  <input type="password" value={f.certSenha || ''}
+                  <input type="password" name="contrato_cert_senha" autoComplete="new-password" value={f.certSenha || ''}
                     onChange={e => set('certSenha', e.target.value)}
                     placeholder="Senha do arquivo .pfx"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white"/>

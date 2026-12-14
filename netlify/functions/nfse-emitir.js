@@ -478,7 +478,7 @@ function decryptPassword(encHex, keyHex) {
   // Formato criptografado = IV (32 hex) + ciphertext (múltiplo de 32 hex) → mínimo 64 hex chars.
   // Senhas por contrato (contratos.cert_senha) são gravadas em texto puro pelo frontend:
   // se não tiver esse formato, trata como senha em texto puro.
-  if (!/^[0-9a-fA-F]{64,}$/.test(encHex) || encHex.length % 32 !== 0) return encHex
+  if (!/^[0-9a-fA-F]{64,}$/.test(encHex) || encHex.length % 32 !== 0) return encHex.trim()
   const key      = Buffer.from(keyHex, 'hex')
   const ivHex    = encHex.slice(0, 32)
   const ctHex    = encHex.slice(32)
