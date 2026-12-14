@@ -456,6 +456,24 @@ export default function Config() {
 
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
 
+  // Município fora da lista (IBGE digitado): descobre o nome pela API do IBGE para
+  // não salvar nfse_municipio_nome vazio (o PDF da NFS-e usa esse nome no cabeçalho).
+  useEffect(() => {
+    const ibge = f.municipioIbge
+    if (!/^\d{7}$/.test(ibge)) return
+    if (MUNICIPIOS_SUL.find(m => m.ibge === ibge)) return
+    let cancel = false
+    fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/municipios/${ibge}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (cancel || !d?.nome) return
+        const uf = d.microrregiao?.mesorregiao?.UF?.sigla || d['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla || ''
+        set('municipioNome', uf ? `${d.nome} — ${uf}` : d.nome)
+      })
+      .catch(() => {})
+    return () => { cancel = true }
+  }, [f.municipioIbge])
+
   // ── Carrega perfil do banco ───────────────────────────────────
   useEffect(() => {
     if (!user) return
@@ -1160,7 +1178,9 @@ export default function Config() {
                     <Inp value={f.municipioIbge === 'outro' ? '' : f.municipioIbge}
                       onChange={e => set('municipioIbge', e.target.value.replace(/\D/g,'').slice(0,7))}
                       mono placeholder="Código IBGE (7 dígitos)"/>
-                    <p className="text-xs text-slate-400 mt-1">Consulte: ibge.gov.br/cidades-e-estados</p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      {f.municipioNome ? `Município: ${f.municipioNome}` : 'Consulte: ibge.gov.br/cidades-e-estados'}
+                    </p>
                   </div>
                 )}
               </div>

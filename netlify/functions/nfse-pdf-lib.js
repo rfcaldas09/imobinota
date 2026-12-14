@@ -192,7 +192,7 @@ function renderPage(doc, f, qrBuf) {
   // Coluna esquerda: informações municipais
   const LCW = QRX - PL - 4
   let lhy = y + 7
-  t(f.municipioNome || 'MUNICÍPIO DE BLUMENAU',           PL + 2, lhy,      LCW, { bold: true, size: 8.5, align: 'center' })
+  t(f.municipioNome || 'PREFEITURA MUNICIPAL',          PL + 2, lhy,      LCW, { bold: true, size: 8.5, align: 'center' })
   t('SECRETARIA MUNICIPAL DA FAZENDA',                     PL + 2, lhy + 12, LCW, { bold: true, size: 7.5, align: 'center' })
   t('DIRETORIA GERAL',                                     PL + 2, lhy + 22, LCW, { bold: true, size: 7.5, align: 'center' })
   t('DIRETORIA DE RECEITA',                                PL + 2, lhy + 32, LCW, { bold: true, size: 7.5, align: 'center' })
@@ -500,7 +500,8 @@ function extrairCamposPdf(xml, cobData, profile) {
   // ── UF derivada do código IBGE ────────────────────────────────
   const ibge  = String(profile?.nfse_municipio_ibge || '')
   const uf    = IBGE_UF[ibge.slice(0, 2)] || ''
-  const munNome = (profile?.nfse_municipio_nome || '').toUpperCase()
+  // XML da NFS-e Nacional (xLocEmi) é a fonte oficial; perfil só como fallback
+  const munNome = (tag('xLocEmi') || tag('xLocPrestacao') || profile?.nfse_municipio_nome || '').toUpperCase()
 
   // ── Regime tributário ─────────────────────────────────────────
   const regime    = profile?.regime_tributario || 'simples'

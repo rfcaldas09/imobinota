@@ -67,6 +67,23 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
   const fileRef = useRef(null)
   const set = (k, v) => setF(p => ({ ...p, [k]: v }))
 
+  // Município fora da lista (IBGE digitado): busca o nome na API do IBGE para não salvar vazio.
+  useEffect(() => {
+    const ibge = f.municipioIbge
+    if (!/^\d{7}$/.test(ibge)) return
+    if (MUNICIPIOS_SUL.find(m => m.ibge === ibge)) return
+    let cancel = false
+    fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/municipios/${ibge}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (cancel || !d?.nome) return
+        const uf = d.microrregiao?.mesorregiao?.UF?.sigla || d['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla || ''
+        set('municipioNome', uf ? `${d.nome} — ${uf}` : d.nome)
+      })
+      .catch(() => {})
+    return () => { cancel = true }
+  }, [f.municipioIbge])
+
   // ── Edição: carrega dados do afiliado ─────────────────────────
   useEffect(() => {
     if (!isEdit) return
