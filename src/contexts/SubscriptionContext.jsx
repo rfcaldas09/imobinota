@@ -53,6 +53,28 @@ export function SubscriptionProvider({ children }) {
 
   useEffect(() => { load() }, [load])
 
+  // Recarrega silenciosamente ao voltar para a aba e a cada 2 min, para refletir
+  // pagamento/ativação de plano sem exigir logout/F5.
+  useEffect(() => {
+    if (!user) return
+    const silent = async () => {
+      const targetId = parentUserId ?? user.id
+      const { data } = await supabase
+        .from('profiles').select('plano_tipo, plano_fim').eq('id', targetId).maybeSingle()
+      if (data) setSub(prev =>
+        prev?.plano_tipo === data.plano_tipo && prev?.plano_fim === data.plano_fim ? prev : data)
+    }
+    const onVis = () => { if (document.visibilityState === 'visible') silent() }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', silent)
+    const t = setInterval(silent, 120000)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', silent)
+      clearInterval(t)
+    }
+  }, [user?.id, parentUserId])
+
   // ── Calcula estado da assinatura ──────────────────────────────────
   const subscription = (() => {
     if (loading) return { loading: true, isActive: false, isTrial: false, plan: null, daysLeft: 0 }
