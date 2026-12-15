@@ -6,6 +6,20 @@ import { CCLASSTRIB_OPTIONS, getReformaByLc116 } from '../lib/lc116-reforma'
 import NbsPicker from './NbsPicker'
 import { Inp, Row, Lc116Picker, maskCpfCnpj, maskPhone, maskAliquota } from '../pages/Config'
 
+// Campo de senha com botão "Ver/Ocultar"
+function SenhaInp(props) {
+  const [ver, setVer] = useState(false)
+  return (
+    <div className="relative">
+      <Inp {...props} type={ver ? 'text' : 'password'}/>
+      <button type="button" onClick={() => setVer(v => !v)} tabIndex={-1}
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 hover:text-indigo-600 bg-white px-1">
+        {ver ? 'Ocultar' : 'Ver'}
+      </button>
+    </div>
+  )
+}
+
 // ── Modal "Adicionar / Editar afiliado" (contabilidade) ─────────────
 // Cria (ou edita) um cliente da contabilidade com login próprio, dados da empresa,
 // dados fiscais e certificado A1. Toda escrita passa pela função afiliado-salvar
@@ -229,16 +243,29 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
         cert = { password: certPassword }
       }
 
-      const { data: sess } = await supabase.auth.getSession()
-      const jwt = sess?.session?.access_token || ''
       const body = isEdit
         ? { mode: 'update', afiliadoId, email: f.email.trim(), password: f.senha || undefined, profile, cert }
         : { mode: 'create', email: f.email.trim(), password: f.senha, profile, cert }
-      const res  = await fetch('/.netlify/functions/afiliado-salvar', {
+      const call = async (jwt) => fetch('/.netlify/functions/afiliado-salvar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
         body: JSON.stringify(body),
       })
+      // Sessão do usuário pode ter expirado com o modal aberto ("Token inválido"):
+      // renova antes de enviar e, se ainda vier 401, renova e tenta mais uma vez.
+      let { data: sess } = await supabase.auth.getSession()
+      let jwt = sess?.session?.access_token || ''
+      if (!jwt) {
+        const { data: rf } = await supabase.auth.refreshSession()
+        jwt = rf?.session?.access_token || ''
+      }
+      let res = await call(jwt)
+      if (res.status === 401) {
+        const { data: rf } = await supabase.auth.refreshSession()
+        const jwt2 = rf?.session?.access_token || ''
+        if (jwt2) res = await call(jwt2)
+        if (res.status === 401) throw new Error('Sua sessão expirou. Saia e entre novamente no NotaFácil e repita o cadastro.')
+      }
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.ok) throw new Error(data.error || `Erro ao salvar (${res.status})`)
 
@@ -317,7 +344,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
                 </Row>
                 <Row label={isEdit ? 'Nova senha (deixe em branco para manter)' : 'Senha de acesso'}
                      hint="Mínimo de 8 caracteres. Você define a senha e a repassa ao cliente, se ele for acessar o sistema.">
-                  <Inp type="password" name="afiliado_login_senha" autoComplete="new-password" value={f.senha} onChange={e => set('senha', e.target.value)} placeholder="••••••••"/>
+                  <SenhaInp name="afiliado_login_senha" autoComplete="new-password" value={f.senha} onChange={e => set('senha', e.target.value)} placeholder="••••••••"/>
                 </Row>
               </div>
             )}
@@ -501,7 +528,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
                 )}
                 <Row label={certExistente && !certFile ? 'Nova senha do certificado (opcional)' : 'Senha do certificado'}
                      hint="Validada no envio e criptografada (AES-128) antes de ser salva.">
-                  <Inp type="password" name="afiliado_cert_senha" autoComplete="new-password" value={certPassword} onChange={e => setCertPassword(e.target.value)} placeholder="Senha do .pfx"/>
+                  <SenhaInp name="afiliado_cert_senha" autoComplete="new-password" value={certPassword} onChange={e => setCertPassword(e.target.value)} placeholder="Senha do .pfx"/>
                 </Row>
               </div>
             )}
