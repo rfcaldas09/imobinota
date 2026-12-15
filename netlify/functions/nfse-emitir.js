@@ -483,6 +483,12 @@ async function downloadCert(supabaseUrl, serviceKey, certPath) {
   return Buffer.from(buf)
 }
 
+// Número de endereço (TSNumeroEndereco): sem espaços nas pontas nem repetidos; vazio → 'S/N'
+function nroEnd(v, max) {
+  const t = String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim()
+  return t || 'S/N'
+}
+
 function decryptPassword(encHex, keyHex) {
   if (!keyHex || !encHex) return ''
   // Formato criptografado = IV (32 hex) + ciphertext (múltiplo de 32 hex) → mínimo 64 hex chars.
@@ -771,7 +777,7 @@ function buildDpsXml(cfg, cob, homologacao) {
       `<CEP>${digits(te.cep).slice(0, 8)}</CEP>\n` +
       `</endNac>\n` +
       `<xLgr>${escXml(String(te.logradouro).slice(0, 125))}</xLgr>\n` +
-      `<nro>${escXml((te.numero || 'S/N').slice(0, 10))}</nro>\n` +
+      `<nro>${escXml(nroEnd(te.numero, 10))}</nro>\n` +
       `<xBairro>${escXml((te.bairro || 'Não informado').slice(0, 72))}</xBairro>\n` +
       `</end>\n`
     : ''
@@ -804,7 +810,7 @@ function buildDpsXml(cfg, cob, homologacao) {
     } else if (cep.length === 8 && imv.logradouro && imv.bairro) {
       body += `<end>\n<CEP>${cep}</CEP>\n` +
         `<xLgr>${escXml(String(imv.logradouro).slice(0, 255))}</xLgr>\n` +
-        `<nro>${escXml(String(imv.numero || 'S/N').slice(0, 60))}</nro>\n` +
+        `<nro>${escXml(nroEnd(imv.numero, 60))}</nro>\n` +
         (imv.complemento ? `<xCpl>${escXml(String(imv.complemento).slice(0, 156))}</xCpl>\n` : '') +
         `<xBairro>${escXml(String(imv.bairro).slice(0, 60))}</xBairro>\n</end>\n`
     } else {
@@ -847,7 +853,7 @@ ${cfg.imovel && String(cfg.cTribNac || '').startsWith('07') ? `<infObra>\n<BemIm
   (cfg.imovel.inscricaoFiscal? `<nInscImMunic>${escXml(cfg.imovel.inscricaoFiscal)}</nInscImMunic>\n`   : '') +
   (cfg.imovel.codMun && cfg.imovel.cep ? `<end>\n<endNac>\n<cMun>${digits(cfg.imovel.codMun).slice(0,7)}</cMun>\n<CEP>${digits(cfg.imovel.cep).slice(0,8)}</CEP>\n</endNac>\n` +
     (cfg.imovel.logradouro ? `<xLgr>${escXml(String(cfg.imovel.logradouro).slice(0,125))}</xLgr>\n` : '') +
-    (cfg.imovel.numero     ? `<nro>${escXml(String(cfg.imovel.numero).slice(0,10))}</nro>\n`         : '<nro>S/N</nro>\n') +
+    `<nro>${escXml(nroEnd(cfg.imovel.numero, 10))}</nro>\n` +
     (cfg.imovel.complemento? `<xCpl>${escXml(String(cfg.imovel.complemento).slice(0,60))}</xCpl>\n`  : '') +
     (cfg.imovel.bairro     ? `<xBairro>${escXml(String(cfg.imovel.bairro).slice(0,72))}</xBairro>\n` : '') +
     `</end>\n`
