@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { emitirUmaCobranca, mesLabel, MESES } from '../lib/cobrancas'
+import { reducaoPadrao, fmtPct, CCLASSTRIB_TABELA_VERSAO } from '../lib/cclasstrib'
 import MonthPicker from '../components/MonthPicker'
 import Badge from '../components/Badge'
 import Lc116Picker from '../components/Lc116Picker'
@@ -1336,6 +1337,27 @@ function DocModal({ type, contract: c, onClose, onToast }) {
   const [emissao, setEmissao]   = useState(null) // null | 'created' | 'already' | 'error'
   const [nfseResult, setNfseResult] = useState(null) // null | { ok, numero?, erro? }
 
+  // Reforma 2027: "valor do contrato já inclui IBS/CBS" (perfil) + redução IBS/CBS (%) deste contrato.
+  // Padrão vem da tabela oficial do cClassTrib; o usuário pode ajustar e o ajuste fica no contrato.
+  const [valorInclui, setValorInclui]   = useState(false)
+  const [cClassTribPerfil, setCClassTribPerfil] = useState('')
+  const [redIbs, setRedIbs] = useState(c.reducaoIbs ?? '')   // '' = usar padrão da tabela
+  const [redCbs, setRedCbs] = useState(c.reducaoCbs ?? '')
+  useEffect(() => {
+    if (!user || type === 'boleto') return
+    // select separado: se a migration 20261216 ainda não rodou, falha em silêncio (nada muda)
+    supabase.from('profiles').select('nfse_cclasstrib, valor_inclui_ibs_cbs').eq('id', user.id).single()
+      .then(({ data, error }) => {
+        if (error || !data) return
+        setValorInclui(!!data.valor_inclui_ibs_cbs)
+        setCClassTribPerfil(data.nfse_cclasstrib || '')
+      })
+  }, [user, type])
+  const padraoRed   = reducaoPadrao(cClassTribPerfil)
+  const mostrarRed  = valorInclui && !!cClassTribPerfil
+  const redIbsEf    = redIbs === '' ? padraoRed.ri : (parseFloat(String(redIbs).replace(',', '.')) || 0)
+  const redCbsEf    = redCbs === '' ? padraoRed.rc : (parseFloat(String(redCbs).replace(',', '.')) || 0)
+
   // Vencimento do boleto gerado a partir da nota
   const [vencimentoBoleto, setVencimentoBoleto] = useState('')
 
@@ -1409,6 +1431,9 @@ function DocModal({ type, contract: c, onClose, onToast }) {
         codigoNbs:          c.codNbs || null,   // NBS por contrato — para nfse-emitir-focus.js
         codNbs:             c.codNbs || null,   // NBS por contrato — para nfse-emitir.js (padrão)
         vencimento_boleto:  vencimentoBoleto || null,
+        // Redução IBS/CBS (%) — só usada pelo backend quando o perfil marca "valor do contrato inclui IBS/CBS"
+        reducaoIbs: mostrarRed ? redIbsEf : null,
+        reducaoCbs: mostrarRed ? redCbsEf : null,
         // Grupo IBSCBS/imovel da DPS (E0932): mesmo formato enviado por Cobrancas.jsx
         imovel: (c.imovelCib || c.imovelCep) ? {
           cib:             c.imovelCib             || null,
@@ -1441,6 +1466,14 @@ function DocModal({ type, contract: c, onClose, onToast }) {
           munNome:    c.tamaMunNome    || '',
         } : null,
       }
+      // Guarda no contrato o ajuste da redução (NULL = volta ao padrão da tabela). Falha não bloqueia a emissão.
+      if (mostrarRed && c.id) {
+        try {
+          const ibsSalvar = redIbs === '' || redIbsEf === padraoRed.ri ? null : redIbsEf
+          const cbsSalvar = redCbs === '' || redCbsEf === padraoRed.rc ? null : redCbsEf
+          await supabase.from('contratos').update({ reducao_ibs: ibsSalvar, reducao_cbs: cbsSalvar }).eq('id', c.id)
+        } catch (e) { console.warn('[DocModal] não salvou redução no contrato:', e?.message) }
+      }
       const emitFn = nfseProvedor === 'focus' ? 'nfse-emitir-focus' : 'nfse-emitir'
       const res = await fetch(`/.netlify/functions/${emitFn}`, {
         method: 'POST',
@@ -1453,7 +1486,7 @@ function DocModal({ type, contract: c, onClose, onToast }) {
       })
       const data = await res.json()
       if (res.ok && data.ok) {
-        setNfseResult({ ok: true, numero: data.numeroNfse || data.numeroDps })
+        setNfseResult({ ok: true, numero: data.numeroNfse || data.numeroDps, alerta: data.alertaIbsCbs || null })
         onToast(`NFS-e ${data.numeroNfse || data.numeroDps || ''} emitida para ${c.tenant}`, 'success')
         // Pós-emissão: gera boleto ou PIX e envia email
         if (pagamentoOpcao === 'boleto' && data.emissaoId) {
@@ -1773,6 +1806,31 @@ function DocModal({ type, contract: c, onClose, onToast }) {
                 </label>
               </div>
             </div>
+          )}
+
+          {!isBoleto && mostrarRed && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-3 space-y-2">
+              <p className="text-xs font-semibold text-amber-900">Redução de alíquota IBS/CBS (reforma 2027)</p>
+              <div className="grid grid-cols-2 gap-3">
+                {[['IBS', redIbs, setRedIbs, padraoRed.ri], ['CBS', redCbs, setRedCbs, padraoRed.rc]].map(([nome, val, setVal, pad]) => (
+                  <div key={nome}>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">{nome} (%)</label>
+                    <input value={val} onChange={e => setVal(e.target.value)} placeholder={fmtPct(pad)}
+                      className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400"/>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Padrão da tabela: {fmtPct(pad)}%</p>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                cClassTrib {cClassTribPerfil}{padraoRed.encontrado ? ` — ${padraoRed.desc}` : ' (sem redução na tabela)'}.
+                A redução oficial é aplicada pelo SEFIN; este percentual só calcula o valor do serviço da nota a partir da mensalidade
+                (R$ {Number(c.value || 0).toFixed(2).replace('.', ',')}). Ajustes ficam salvos neste contrato. Tabela {CCLASSTRIB_TABELA_VERSAO}.
+              </p>
+            </div>
+          )}
+
+          {!isBoleto && nfseResult?.ok && nfseResult.alerta && (
+            <div className="mb-4 rounded-xl px-3 py-2.5 text-xs border bg-amber-50 border-amber-300 text-amber-800">⚠️ {nfseResult.alerta}</div>
           )}
 
           {!isBoleto && nfseResult && (
@@ -2126,6 +2184,9 @@ const mapRow = row => ({
   imovelCodMun:          row.imovel_cod_mun          || '',
   imovelMunNome:         row.imovel_mun_nome         || '',
   codNbs:                row.cod_nbs                 || null,
+  // Redução IBS/CBS ajustada neste contrato ('' = usa o padrão da tabela oficial do cClassTrib)
+  reducaoIbs:            row.reducao_ibs != null ? String(row.reducao_ibs).replace('.', ',') : '',
+  reducaoCbs:            row.reducao_cbs != null ? String(row.reducao_cbs).replace('.', ',') : '',
   certPfxPath:           row.cert_pfx_path           || '',
   // certSenha nunca volta do banco para o frontend
   certSenha: '',

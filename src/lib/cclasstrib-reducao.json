@@ -1,0 +1,911 @@
+{
+ "versao": "IT 2025.002 v1.71 (Ato Técnico Conjunto nº 10, 30/10/2026)",
+ "fonte": "Tabela de Classificação Tributária IBS/CBS — Portal da Conformidade Fácil (SVRS) / Portal NF-e. Carga inicial extraída via buscadorncm.com.br (espelho); REIMPORTAR do JSON oficial com scripts/importar-cclasstrib.mjs.",
+ "geradoEm": "2026-12-16",
+ "observacao": "Código ausente desta tabela = sem redução (os 61 códigos com redução oficial estão todos aqui). ri = % redução IBS; rc = % redução CBS.",
+ "codigos": {
+  "000001": {
+   "cst": "000",
+   "d": "Situações tributadas integralmente pelo IBS e CBS.",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "000002": {
+   "cst": "000",
+   "d": "Exploração de via",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "000003": {
+   "cst": "000",
+   "d": "Regime automotivo - projetos incentivados (art. 311)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "000004": {
+   "cst": "000",
+   "d": "Regime automotivo - projetos incentivados (art. 312)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "000005": {
+   "cst": "000",
+   "d": "Operação com EAC destinado à mistura com gasolina A, mas com saída do biocombustível com destinação diversa",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "000006": {
+   "cst": "000",
+   "d": "Situações tributadas integralmente pelo IBS e CBS.realizadas por autônomo",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "010001": {
+   "cst": "010",
+   "d": "Operações do FGTS não realizadas pela Caixa Econômica Federal",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "010002": {
+   "cst": "010",
+   "d": "Operações do serviço financeiro",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "011001": {
+   "cst": "011",
+   "d": "Planos de assistência funerária.",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "011002": {
+   "cst": "011",
+   "d": "Planos de assistência à saúde",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "011003": {
+   "cst": "011",
+   "d": "Intermediação de planos de assistência à saúde",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "011004": {
+   "cst": "011",
+   "d": "Concursos e prognósticos",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "011005": {
+   "cst": "011",
+   "d": "Planos de assistência à saúde de animais domésticos",
+   "ri": 30,
+   "rc": 30,
+   "nfse": false
+  },
+  "200001": {
+   "cst": "200",
+   "d": "Serviços de transporte de bens até as zonas de processamento de exportação e bens exportados a partir das zonas de processamento de exportação",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200002": {
+   "cst": "200",
+   "d": "Fornecimento ou importação para produtor rural não contribuinte ou TAC",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200003": {
+   "cst": "200",
+   "d": "Vendas de produtos destinados à alimentação humana (Anexo I)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200004": {
+   "cst": "200",
+   "d": "Fornecimento de dispositivos médicos (Anexo XII)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200005": {
+   "cst": "200",
+   "d": "Fornecimento de dispositivos médicos para órgãos da administração pública e entidades de saúde imunes (Anexo IV)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200006": {
+   "cst": "200",
+   "d": "Situação de emergência de saúde pública reconhecida pelo Poder público",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200007": {
+   "cst": "200",
+   "d": "Fornecimento dos dispositivos de acessibilidade próprios para pessoas com deficiência (Anexo XIII)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200008": {
+   "cst": "200",
+   "d": "Fornecimento dos dispositivos de acessibilidade próprios para pessoas com deficiência adquiridos por órgãos da administração pública (Anexo V)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200009": {
+   "cst": "200",
+   "d": "Fornecimento dos medicamentos registrados na Anvisa",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200010": {
+   "cst": "200",
+   "d": "Fornecimento dos medicamentos registrados na Anvisa, adquiridos por órgãos da administração pública",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200011": {
+   "cst": "200",
+   "d": "Fornecimento das composições para nutrição enteral e parenteral quando adquiridas por órgãos da administração pública (Anexo VI)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200012": {
+   "cst": "200",
+   "d": "Situação de emergência de saúde pública reconhecida pelo Poder público",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200013": {
+   "cst": "200",
+   "d": "Fornecimento de tampões higiênicos, absorventes higiênicos internos ou externos",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200014": {
+   "cst": "200",
+   "d": "Fornecimento dos produtos hortícolas, frutas e ovos (Anexo XV)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200015": {
+   "cst": "200",
+   "d": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais ou pessoas com deficiência",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200016": {
+   "cst": "200",
+   "d": "Prestação de serviços de pesquisa e desenvolvimento por Instituição Científica, Tecnológica e de Inovação (ICT)",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200017": {
+   "cst": "200",
+   "d": "Operações relacionadas ao FGTS",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200018": {
+   "cst": "200",
+   "d": "Operações de resseguro e retrocessão",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200019": {
+   "cst": "200",
+   "d": "Importador dos serviços financeiros contribuinte",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200020": {
+   "cst": "200",
+   "d": "Operação praticada por sociedades cooperativas optantes por regime específico do IBS e CBS",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200021": {
+   "cst": "200",
+   "d": "Serviços de transporte público coletivo de passageiros ferroviário e hidroviário",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200022": {
+   "cst": "200",
+   "d": "Operação originada fora da ZFM que destine bem material industrializado a contribuinte estabelecido na ZFM",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200023": {
+   "cst": "200",
+   "d": "Operação realizada por indústria incentivada que destine bem material intermediário para outra indústria incentivada na ZFM",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200024": {
+   "cst": "200",
+   "d": "Operação originada fora das Áreas de Livre Comércio destinadas a contribuinte estabelecido nas Áreas de Livre Comércio",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200025": {
+   "cst": "200",
+   "d": "Fornecimento dos serviços de educação relacionados ao Programa Universidade para Todos (Prouni)",
+   "ri": 60,
+   "rc": 100,
+   "nfse": true
+  },
+  "200026": {
+   "cst": "200",
+   "d": "Locação de imóveis localizados nas zonas reabilitadas",
+   "ri": 80,
+   "rc": 80,
+   "nfse": true
+  },
+  "200027": {
+   "cst": "200",
+   "d": "Operações de locação, cessão onerosa e arrendamento de bens imóveis",
+   "ri": 70,
+   "rc": 70,
+   "nfse": true
+  },
+  "200028": {
+   "cst": "200",
+   "d": "Fornecimento dos serviços de educação (Anexo II)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200029": {
+   "cst": "200",
+   "d": "Fornecimento dos serviços de saúde humana (Anexo III)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200030": {
+   "cst": "200",
+   "d": "Venda dos dispositivos médicos (Anexo IV)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200031": {
+   "cst": "200",
+   "d": "Fornecimento dos dispositivos de acessibilidade próprios para pessoas com deficiência (Anexo V)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200032": {
+   "cst": "200",
+   "d": "Fornecimento dos medicamentos registrados na Anvisa ou produzidos por farmácias de manipulação, ressalvados os medicamentos sujeitos à alíquota zero",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "200033": {
+   "cst": "200",
+   "d": "Fornecimento das composições para nutrição enteral e parenteral (Anexo VI)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "200034": {
+   "cst": "200",
+   "d": "Fornecimento dos alimentos destinados ao consumo humano (Anexo VII)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "200035": {
+   "cst": "200",
+   "d": "Fornecimento dos produtos de higiene pessoal e limpeza (Anexo VIII)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "200036": {
+   "cst": "200",
+   "d": "Fornecimento de produtos agropecuários, aquícolas, pesqueiros, florestais e extrativistas vegetais in natura",
+   "ri": 60,
+   "rc": 60,
+   "nfse": false
+  },
+  "200037": {
+   "cst": "200",
+   "d": "Fornecimento de serviços ambientais de conservação ou recuperação da vegetação nativa",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200038": {
+   "cst": "200",
+   "d": "Fornecimento dos insumos agropecuários e aquícolas (Anexo IX)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200039": {
+   "cst": "200",
+   "d": "Fornecimento dos bens e serviços relacionados com produções nacionais artísticas, culturais, de eventos, jornalísticas e audiovisuais (Anexo X)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200040": {
+   "cst": "200",
+   "d": "Fornecimento de serviços de comunicação institucional à administração pública",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200041": {
+   "cst": "200",
+   "d": "Fornecimento de serviço de educação desportiva (art. 141. I)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200042": {
+   "cst": "200",
+   "d": "Fornecimento de serviço de gestão e exploração do desporto (art. 141. II)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200043": {
+   "cst": "200",
+   "d": "Fornecimento à administração pública dos serviços e dos bens relativos à soberania (Anexo XI)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200044": {
+   "cst": "200",
+   "d": "Operações e prestações de serviços de segurança da informação e segurança cibernética desenv por sociedade que tenha sócio brasileiro (Anexo XI)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200045": {
+   "cst": "200",
+   "d": "Operações relacionadas a projetos de reabilitação urbana de zonas históricas e de áreas críticas de recuperação e reconversão urbanística",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200046": {
+   "cst": "200",
+   "d": "Operações com bens imóveis",
+   "ri": 50,
+   "rc": 50,
+   "nfse": true
+  },
+  "200047": {
+   "cst": "200",
+   "d": "Bares e Restaurantes",
+   "ri": 40,
+   "rc": 40,
+   "nfse": false
+  },
+  "200048": {
+   "cst": "200",
+   "d": "Hotelaria, Parques de Diversão e Parques Temáticos",
+   "ri": 40,
+   "rc": 40,
+   "nfse": true
+  },
+  "200049": {
+   "cst": "200",
+   "d": "Transporte coletivo de passageiros rodoviário, ferroviário e hidroviário",
+   "ri": 40,
+   "rc": 40,
+   "nfse": false
+  },
+  "200050": {
+   "cst": "200",
+   "d": "Serviços de transporte aéreo regional coletivo de passageiros ou de carga",
+   "ri": 40,
+   "rc": 40,
+   "nfse": false
+  },
+  "200051": {
+   "cst": "200",
+   "d": "Agências de Turismo",
+   "ri": 40,
+   "rc": 40,
+   "nfse": true
+  },
+  "200052": {
+   "cst": "200",
+   "d": "Prestação de serviços de profissões intelectuais",
+   "ri": 30,
+   "rc": 30,
+   "nfse": true
+  },
+  "200053": {
+   "cst": "200",
+   "d": "Fornecimento de medicamentos registrados na Anvisa, quando classificados como soros ou vacinas",
+   "ri": 100,
+   "rc": 100,
+   "nfse": false
+  },
+  "200054": {
+   "cst": "200",
+   "d": "Fornecimento de bem material pela cooperativa de produção agropecuária a associado não sujeito ao regime regular do IBS e da CBS",
+   "ri": 100,
+   "rc": 100,
+   "nfse": true
+  },
+  "200055": {
+   "cst": "200",
+   "d": "Fornecimento dos serviços com redução de alíquota de 60% realizado por autônomo",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "200056": {
+   "cst": "200",
+   "d": "Fornecimento dos serviços com redução de alíquota de 30% realizado por autônomo",
+   "ri": 30,
+   "rc": 30,
+   "nfse": true
+  },
+  "220001": {
+   "cst": "220",
+   "d": "Incorporação imobiliária submetida ao regime especial de tributação",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "220002": {
+   "cst": "220",
+   "d": "Incorporação imobiliária submetida ao regime especial de tributação",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "220003": {
+   "cst": "220",
+   "d": "Alienação de imóvel decorrente de parcelamento do solo",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "221001": {
+   "cst": "221",
+   "d": "Locação, cessão onerosa ou arrendamento de bem imóvel com alíquota sobre a receita bruta",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "221002": {
+   "cst": "221",
+   "d": "Incorporação imobiliária submetida ao regime especial de tributação",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "221003": {
+   "cst": "221",
+   "d": "Incorporação imobiliária submetida ao regime especial de tributação",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "221004": {
+   "cst": "221",
+   "d": "Alienação de imóvel decorrente de parcelamento do solo",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "222001": {
+   "cst": "222",
+   "d": "Transporte internacional de passageiros, caso os trechos de ida e volta sejam vendidos em conjunto",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "400001": {
+   "cst": "400",
+   "d": "Fornecimento de serviços de transporte público coletivo de passageiros rodoviário e metroviário",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "400002": {
+   "cst": "400",
+   "d": "Fornecimento de serviços de transporte público coletivo de passageiros rodoviário e metroviário com medição por quilômetro rodado",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "400003": {
+   "cst": "400",
+   "d": "Bagagens",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "400004": {
+   "cst": "400",
+   "d": "Remessas internacionais",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410001": {
+   "cst": "410",
+   "d": "Fornecimento de bonificações quando constem no documento fiscal e que não dependam de evento posterior",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410002": {
+   "cst": "410",
+   "d": "Transferências entre estabelecimentos pertencentes ao mesmo contribuinte",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410003": {
+   "cst": "410",
+   "d": "Doações e amostras grátis sem contraprestação em benefício do doador",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410004": {
+   "cst": "410",
+   "d": "Exportações de bens e serviços",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410005": {
+   "cst": "410",
+   "d": "Fornecimentos realizados pela União, pelos Estados, pelo Distrito Federal e pelos Municípios",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410006": {
+   "cst": "410",
+   "d": "Fornecimentos realizados por entidades religiosas e templos de qualquer culto",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410007": {
+   "cst": "410",
+   "d": "Fornecimentos realizados por partidos políticos, entidades sindicais e instituições de educação e de assistência social",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410008": {
+   "cst": "410",
+   "d": "Fornecimentos de livros, jornais, periódicos e do papel destinado a sua impressão",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410009": {
+   "cst": "410",
+   "d": "Fornecimentos de fonogramas e videofonogramas musicais produzidos no Brasil",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410010": {
+   "cst": "410",
+   "d": "Fornecimentos de serviço de comunicação nas modalidades de radiodifusão sonora e de sons e imagens de recepção livre e gratuita",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410011": {
+   "cst": "410",
+   "d": "Fornecimentos de ouro, quando definido em lei como ativo financeiro ou instrumento cambial",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410012": {
+   "cst": "410",
+   "d": "Fornecimento de condomínio edilício não optante pelo regime regular",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410013": {
+   "cst": "410",
+   "d": "Exportações de combustíveis",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410014": {
+   "cst": "410",
+   "d": "Fornecimento de produtor rural não contribuinte",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410015": {
+   "cst": "410",
+   "d": "Fornecimento por transportador autônomo não contribuinte",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410016": {
+   "cst": "410",
+   "d": "Fornecimento ou aquisição de resíduos sólidos",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410017": {
+   "cst": "410",
+   "d": "Aquisição de bem móvel com crédito presumido sob condição de revenda realizada",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410018": {
+   "cst": "410",
+   "d": "Operações relacionadas aos fundos garantidores e executores de políticas públicas",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410019": {
+   "cst": "410",
+   "d": "Exclusão da gorjeta na base de cálculo no fornecimento de alimentação",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410020": {
+   "cst": "410",
+   "d": "Exclusão do valor de intermediação na base de cálculo no fornecimento de alimentação",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410021": {
+   "cst": "410",
+   "d": "Contribuição de que trata o art. 149-A da Constituição Federal",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410022": {
+   "cst": "410",
+   "d": "Consolidação da propriedade do bem pelo credor",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410023": {
+   "cst": "410",
+   "d": "Alienação de bens móveis ou imóveis que tenham sido objeto de garantia em que o prestador da garantia não seja contribuinte",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410024": {
+   "cst": "410",
+   "d": "Consolidação da propriedade do bem pelo grupo de consórcio",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410025": {
+   "cst": "410",
+   "d": "Alienação de bem que tenha sido objeto de garantia em que o prestador da garantia não seja contribuinte",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410026": {
+   "cst": "410",
+   "d": "Doações e amostras grátis com anulação de crédito",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410027": {
+   "cst": "410",
+   "d": "Exportação de serviço ou de bem imaterial",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410028": {
+   "cst": "410",
+   "d": "Operações com bens imóveis realizadas por pessoas físicas não consideradas contribuintes",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410029": {
+   "cst": "410",
+   "d": "Operações acobertadas somente pelo ICMS",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410030": {
+   "cst": "410",
+   "d": "Estorno de crédito por perecimento, deteriorização, roubo, furto ou extravio.",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410031": {
+   "cst": "410",
+   "d": "Fornecimento em período anterior ao início de vigência de incidências de CBS e IBS",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410032": {
+   "cst": "410",
+   "d": "Tributos incidentes na operação que não integram a base de cálculo do IBS e da CBS",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410033": {
+   "cst": "410",
+   "d": "Operações de Fundos de Investimento Imobiliário (FII) e Fundos de Investimento nas Cadeias Produtivas do Agronegócio (Fiagro)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410034": {
+   "cst": "410",
+   "d": "Operações de fundos de investimento",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410035": {
+   "cst": "410",
+   "d": "Fornecimento realizado por nanoempreendedor",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "410036": {
+   "cst": "410",
+   "d": "Descontos financeiros em nota fatura",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410037": {
+   "cst": "410",
+   "d": "Importação de bens materiais sem incidência de IBS e CBS",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "410999": {
+   "cst": "410",
+   "d": "Operações não onerosas sem previsão de tributação, não especificadas anteriormente",
+   "ri": 0,
+   "rc": 0,
+   "nfse": true
+  },
+  "510001": {
+   "cst": "510",
+   "d": "Operações, sujeitas a diferimento, com energia elétrica, relativas à importação, geração, comercialização, distribuição e transmissão",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "515001": {
+   "cst": "515",
+   "d": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas (Anexo IX)",
+   "ri": 60,
+   "rc": 60,
+   "nfse": true
+  },
+  "550001": {
+   "cst": "550",
+   "d": "Exportações de bens materiais",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550002": {
+   "cst": "550",
+   "d": "Regime de Trânsito",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550003": {
+   "cst": "550",
+   "d": "Regimes de Depósito (art. 85)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550004": {
+   "cst": "550",
+   "d": "Regimes de Depósito (art. 87)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550005": {
+   "cst": "550",
+   "d": "Regimes de Depósito (art. 87, Parágrafo único)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550006": {
+   "cst": "550",
+   "d": "Regimes de Permanência Temporária com suspensão total",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550007": {
+   "cst": "550",
+   "d": "Regimes de Aperfeiçoamento (Recof)",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  },
+  "550008": {
+   "cst": "550",
+   "d": "Importação de bens para o Regime de Repetro-Temporário",
+   "ri": 0,
+   "rc": 0,
+   "nfse": false
+  }
+ }
+}

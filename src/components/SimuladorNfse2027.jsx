@@ -35,7 +35,8 @@ const inputCls = 'w-full border border-slate-200 rounded-lg px-3 py-2 text-sm te
 
 export default function SimuladorNfse2027({ contract: c, onClose }) {
   const [valor, setValor]       = useState(() => String(c.value ?? '').replace('.', ','))
-  const [reducao, setReducao]   = useState('0')
+  const [redIbs, setRedIbs]   = useState('')   // '' = padrão da tabela oficial do cClassTrib
+  const [redCbs, setRedCbs]   = useState('')
   const [competencia, setComp]  = useState('2027-01')
   const [aliqIss, setAliqIss]   = useState('0')
   const [aliqCbs, setAliqCbs]   = useState('10,4')
@@ -59,7 +60,8 @@ export default function SimuladorNfse2027({ contract: c, onClose }) {
       const body = {
         modo: 'total', valor: v, competencia,
         aliqIss: parseNum(aliqIss) || 0, aliqCbs: parseNum(aliqCbs), aliqIbs: parseNum(aliqIbs),
-        reducao: parseNum(reducao) || 0,
+        ...(redIbs.trim() !== '' ? { reducaoIbs: parseNum(redIbs) } : {}),
+        ...(redCbs.trim() !== '' ? { reducaoCbs: parseNum(redCbs) } : {}),
         pIRRF: parseNum(pIRRF) || 0, pCSLL: parseNum(pCSLL) || 0, pINSS: parseNum(pINSS) || 0,
         tenant: c.tenant, cpf: c.cpf || '', email: c.email || '',
         discriminacao: c.discriminacaoServico || '',
@@ -132,22 +134,20 @@ export default function SimuladorNfse2027({ contract: c, onClose }) {
             </Campo>
           </div>
 
-          <Campo label="Redução de alíquota IBS/CBS (%)"
-            hint={(() => {
-              const rd = parseNum(reducao) || 0
-              const ef = x => (Math.round((parseNum(x) || 0) * (1 - rd / 100) * 10000) / 10000).toString().replace('.', ',')
-              return rd > 0 ? `Alíquotas efetivas: CBS ${ef(aliqCbs)}% · IBS ${ef(aliqIbs)}%` : 'Ex.: 70% para locação/cessão de imóveis. 0 = sem redução.'
-            })()}>
-            <div className="flex gap-2 items-center">
-              <input className={inputCls + ' max-w-[110px]'} value={reducao} onChange={e => setReducao(e.target.value)} placeholder="0"/>
-              {['0', '30', '60', '70'].map(p => (
-                <button key={p} type="button" onClick={() => setReducao(p)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${reducao === p ? 'bg-amber-500 text-white border-amber-500' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
-                  {p}%
-                </button>
-              ))}
-            </div>
-          </Campo>
+          <div className="grid grid-cols-2 gap-3">
+            <Campo label="Redução IBS (%)" hint={res?.aliquotas ? `Padrão da tabela (cClassTrib ${res.aliquotas.cClassTrib || '—'}): ${res.aliquotas.padraoIbs}%` : 'Vazio = padrão da tabela oficial do cClassTrib do perfil'}>
+              <input className={inputCls} value={redIbs} onChange={e => setRedIbs(e.target.value)} placeholder={res?.aliquotas ? String(res.aliquotas.padraoIbs) : 'padrão'}/>
+            </Campo>
+            <Campo label="Redução CBS (%)" hint={res?.aliquotas ? `Padrão da tabela: ${res.aliquotas.padraoCbs}%` : 'Ex.: locação de imóveis = 70%'}>
+              <input className={inputCls} value={redCbs} onChange={e => setRedCbs(e.target.value)} placeholder={res?.aliquotas ? String(res.aliquotas.padraoCbs) : 'padrão'}/>
+            </Campo>
+          </div>
+          {res?.aliquotas && (
+            <p className="text-[11px] text-slate-500 -mt-2">
+              Alíquotas efetivas usadas: CBS {String(res.aliquotas.cbsEfetiva).replace('.', ',')}% · IBS {String(res.aliquotas.ibsEfetiva).replace('.', ',')}%
+              {!res.aliquotas.naTabela && ' — cClassTrib sem redução na tabela'}
+            </p>
+          )}
 
           <details className="text-xs">
             <summary className="cursor-pointer text-slate-500 font-semibold">Retenções do tomador (opcional — PIS/Cofins não existem em 2027)</summary>

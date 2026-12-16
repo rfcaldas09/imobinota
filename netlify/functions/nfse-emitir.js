@@ -14,6 +14,7 @@ const zlib       = require('zlib')
 const xmlCrypto  = require('xml-crypto')
 const { buildNfsePdf, extrairCamposPdf } = require('./nfse-pdf-lib')
 const { checkParentAuth } = require('./_parent-auth')
+const { TABELA, reducaoPadrao, derivarVServ, num, clampPct } = require('./_ibs-cbs-2027')
 
 // ── URLs do SEFIN Nacional ────────────────────────────────────────
 // Produção:    POST https://sefin.nfse.gov.br/SefinNacional/nfse
@@ -85,9 +86,13 @@ async function handle(event) {
     `nfse_nbs,nfse_cst,nfse_cindop,nfse_cclasstrib,` +
     `email_provider,from_name,reply_to,email_subject,email_body,` +
     `smtp_host,smtp_port,smtp_user,smtp_pass,smtp_encryption,from_email`
-  let profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('aliquota_simples,'))
+  let profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('aliquota_simples,valor_inclui_ibs_cbs,'))
   if (profRes.status === 400) {
-    // Coluna aliquota_simples ainda não criada (migration pendente) → segue sem ela
+    // Colunas novas ainda não criadas (migration pendente) → tenta sem a de IBS/CBS, depois sem nenhuma
+    console.warn('[nfse-emitir] select com valor_inclui_ibs_cbs falhou (400) — tentando sem a coluna. Rode a migration 20261216_ibs_cbs_valor_inclui.sql')
+    profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('aliquota_simples,'))
+  }
+  if (profRes.status === 400) {
     console.warn('[nfse-emitir] select com aliquota_simples falhou (400) — tentando sem a coluna. Rode a migration 20261214_aliquota_simples.sql')
     profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect(''))
   }
@@ -251,6 +256,33 @@ async function handle(event) {
     cclasstrib:p.nfse_cclasstrib|| null,                   // ex: '000001'
   }
 
+  // ── Valor do contrato JÁ INCLUI IBS/CBS (competência ≥ 01/2027) ──────────
+  // Opt-in por perfil (profiles.valor_inclui_ibs_cbs, padrão desligado → nenhuma nota muda).
+  // Ligado: a mensalidade (cobData.totalValue = valor do boleto) é o TOTAL; o vServ da DPS é
+  // derivado para que vServ + IBS/CBS (calculados pelo SEFIN) fechem com a mensalidade.
+  // Boleto/PIX/CNAB seguem usando cobData.totalValue (mensalidade) — só o XML usa vServNota.
+  delete cobData.vServNota
+  delete cobData.derivacaoIbsCbs
+  const regimeNaoSimples = config.regime !== 'simples' && config.regime !== 'mei'
+  if (p.valor_inclui_ibs_cbs && regimeNaoSimples && config.cst && config.cclasstrib && config.cindop &&
+      String(cobData.mesRef || '').slice(0, 7) >= '2027-01') {
+    const padrao = reducaoPadrao(config.cclasstrib)
+    const temOverride = v => v !== undefined && v !== null && String(v).trim() !== '' && Number.isFinite(Number(String(v).replace(',', '.')))
+    const redIbs = temOverride(cobData.reducaoIbs) ? clampPct(num(cobData.reducaoIbs)) : padrao.ri
+    const redCbs = temOverride(cobData.reducaoCbs) ? clampPct(num(cobData.reducaoCbs)) : padrao.rc
+    const issPct = String(config.cTribNac || '').startsWith('99') ? 0 : (parseFloat(config.aliquota) || 0)
+    const d = derivarVServ({ mensalidade: Number(cobData.totalValue), aliqIss: issPct, redIbs, redCbs })
+    cobData.vServNota = d.vServC / 100
+    cobData.derivacaoIbsCbs = {
+      mensalidade: Number(cobData.totalValue), vServ: d.vServC / 100,
+      redIbs, redCbs, aliqCbs: d.aliqCbs, aliqIbs: d.aliqIbs, aliqIss: issPct,
+      cbsEsperada: d.cbsC / 100, ibsEsperado: d.ibsC / 100,
+      cClassTrib: config.cclasstrib, tabela: TABELA.versao,
+      aviso: d.avisoTotal || null,
+    }
+    console.log('[nfse-emitir] valor inclui IBS/CBS — derivação:', JSON.stringify(cobData.derivacaoIbsCbs))
+  }
+
   let dpsXml
   try {
     dpsXml = buildDpsXml(config, cobData, homologacao)
@@ -380,6 +412,29 @@ async function handle(event) {
   // Extrai número da NFS-e do XML autorizado
   const numeroNfse = extractXmlTag(nfseXml, 'nNFSe') || extractXmlTag(nfseXml, 'nNfse') || ''
 
+  // ── 8b. Conferência IBS/CBS: vServ + IBS + CBS devolvidos pelo SEFIN × mensalidade ──
+  // O SEFIN aplica a redução oficial do cClassTrib; se divergir da nossa derivação, a nota
+  // vale e o desvio fica registrado (cob_data_json.conferenciaIbsCbs) e volta no alertaIbsCbs.
+  let alertaIbsCbs = null
+  if (cobData.derivacaoIbsCbs && nfseXml) {
+    const f = t => { const v = parseFloat(extractXmlTag(nfseXml, t)); return Number.isFinite(v) ? v : null }
+    const vS = f('vServ'), vC = f('vCBS')
+    const vI = f('vIBSTot') ?? (((f('vIBSUF') ?? 0) + (f('vIBSMun') ?? 0)) || null)
+    const mensal = Number(cobData.totalValue)
+    if (vS == null || vC == null || vI == null) {
+      alertaIbsCbs = 'O SEFIN não devolveu os valores de IBS/CBS no XML; não foi possível conferir a mensalidade.'
+      cobData.conferenciaIbsCbs = { ok: false, motivo: 'sem_ibs_cbs_no_retorno' }
+    } else {
+      const soma = Math.round((vS + vC + vI) * 100) / 100
+      const dif  = Math.round((soma - mensal) * 100) / 100
+      cobData.conferenciaIbsCbs = { ok: Math.abs(dif) < 0.015, vServ: vS, cbs: vC, ibs: vI, total: soma, mensalidade: mensal, diferenca: dif }
+      if (Math.abs(dif) >= 0.015) {
+        alertaIbsCbs = `Atenção: serviço + IBS/CBS da nota somam R$ ${soma.toFixed(2).replace('.', ',')}, diferente da mensalidade de R$ ${mensal.toFixed(2).replace('.', ',')} (diferença R$ ${dif.toFixed(2).replace('.', ',')}). Revise a redução IBS/CBS do contrato.`
+      }
+    }
+    console.log('[nfse-emitir] conferência IBS/CBS:', JSON.stringify(cobData.conferenciaIbsCbs))
+  }
+
   // ── 9. Grava emissão bem-sucedida ─────────────────────────────
   const emissaoId = await gravarEmissao(SUPABASE_URL, SERVICE_KEY, {
     user_id: userId, cobranca_id: cobId || null,
@@ -420,6 +475,7 @@ async function handle(event) {
       idDps,
       xml:         nfseXml,
       emissaoId,
+      ...(alertaIbsCbs ? { alertaIbsCbs } : {}),
     }),
   }
 }
@@ -628,7 +684,8 @@ function buildDpsXml(cfg, cob, homologacao) {
     : ''
 
   // vServ: DEVE ser string com 2 casas decimais (XSD TSDec15V2)
-  const vServ = Number(cob.totalValue).toFixed(2)
+  // vServNota só existe quando "valor do contrato inclui IBS/CBS" derivou o valor (ver handler); senão = mensalidade
+  const vServ = Number(cob.vServNota ?? cob.totalValue).toFixed(2)
 
   // regTrib: varia conforme regime tributário
   // opSimpNac: 1=não ME/EPP, 2=ME/EPP sem ISSQN, 3=ME/EPP com ISSQN, 4=MEI, 5=ME/EPP imune/isento
@@ -663,7 +720,7 @@ function buildDpsXml(cfg, cob, homologacao) {
   const tpRetISSQN = ret.tpRetISSQN || 1   // 1=não retido, 2=retido pelo tomador
 
   // Calcula valores retidos (valor = vServ * percentual / 100)
-  const vServNum = Number(cob.totalValue) || 0
+  const vServNum = Number(cob.vServNota ?? cob.totalValue) || 0
   const calcV = pct => pct > 0 ? (vServNum * pct / 100).toFixed(2) : null
 
   // Nomes conforme XSD NFS-e Nacional: tribFed → piscofins | vRetCP | vRetIRRF | vRetCSLL

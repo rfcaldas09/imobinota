@@ -516,6 +516,10 @@ export default function Config() {
           cst:        (() => { const s = data?.nfse_cst || ''; return s.length === 2 ? (CST_MIGRATION[s] || s) : s; })(),
           cindop:     data?.nfse_cindop     || '',
           cclasstrib: data?.nfse_cclasstrib || '',
+          // Reforma 2027: valor do contrato (mensalidade) já inclui IBS/CBS. _temColValorInclui evita
+          // enviar a coluna no update antes da migration 20261216 ser executada.
+          valorIncluiIbsCbs:   !!data?.valor_inclui_ibs_cbs,
+          _temColValorInclui:  !!data && 'valor_inclui_ibs_cbs' in data,
           aliquotaCbs:       data?.aliquota_cbs       != null ? String(data.aliquota_cbs)       : '0.9',
           aliquotaIbs:       data?.aliquota_ibs       != null ? String(data.aliquota_ibs)       : '0.1',
           aliquotaIbsUf:     data?.aliquota_ibs_uf    != null ? String(data.aliquota_ibs_uf)    : '0.0167',
@@ -708,7 +712,8 @@ export default function Config() {
         nfse_cst:        f.cst        || null,
         nfse_cindop:     f.cindop     || null,
         nfse_cclasstrib: f.cclasstrib || null,
-        aliquota_cbs:            parseFloat((f.aliquotaCbs           || '0.9').replace(',', '.'))    || null,
+        ...(f._temColValorInclui ? { valor_inclui_ibs_cbs: !!f.valorIncluiIbsCbs } : {}),
+        aliquota_cbs:          parseFloat((f.aliquotaCbs           || '0.9').replace(',', '.'))    || null,
         aliquota_ibs:            parseFloat((f.aliquotaIbs           || '0.1').replace(',', '.'))    || null,
         aliquota_ibs_uf:         parseFloat((f.aliquotaIbsUf         || '0.0167').replace(',', '.')) || null,
         aliquota_ibs_mun:        parseFloat((f.aliquotaIbsMun        || '0.0833').replace(',', '.')) || null,
@@ -1336,6 +1341,21 @@ export default function Config() {
                       ))}
                     </select>
                   </div>
+
+                  {/* Reforma 2027: valor do contrato já inclui IBS/CBS */}
+                  {f._temColValorInclui && f.regime !== 'simples' && f.regime !== 'mei' && (
+                    <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2.5 cursor-pointer">
+                      <input type="checkbox" className="mt-0.5 accent-amber-500"
+                        checked={!!f.valorIncluiIbsCbs}
+                        onChange={e => set('valorIncluiIbsCbs', e.target.checked)}/>
+                      <span className="text-xs text-slate-600 leading-snug">
+                        <strong className="text-slate-800">O valor do contrato (mensalidade) já inclui IBS/CBS</strong><br/>
+                        Só vale para notas com competência a partir de 01/2027. A mensalidade continua sendo o valor do boleto/PIX;
+                        o valor do serviço na NFS-e é calculado pelo sistema (usando a redução do cClassTrib) para que serviço + IBS/CBS fechem com a mensalidade.
+                        Desligado = nada muda nas notas.
+                      </span>
+                    </label>
+                  )}
 
                   {/* Alíquotas CBS / IBS */}
                   <div className="grid grid-cols-2 gap-3">

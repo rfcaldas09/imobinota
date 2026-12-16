@@ -19,6 +19,7 @@
 
 const PDFDocument = require('pdfkit/js/pdfkit.standalone.js')
 const { buildNfsePdf } = require('./nfse-pdf-lib')
+const { TABELA, reducaoPadrao, efetiva, calcular } = require('./_ibs-cbs-2027')
 
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_KEY
@@ -39,57 +40,6 @@ const IBGE_UF = {
   '21':'MA','22':'PI','23':'CE','24':'RN','25':'PB','26':'PE','27':'AL','28':'SE','29':'BA',
   '31':'MG','32':'ES','33':'RJ','35':'SP','41':'PR','42':'SC','43':'RS',
   '50':'MS','51':'MT','52':'GO','53':'DF',
-}
-
-// ── Cálculo (em centavos inteiros) ───────────────────────────────────────────
-const toBps = pct => Math.round((Number(pct) || 0) * 100)        // 10,4% → 1040
-const rnd   = x => Math.round(x + 1e-9)
-
-function calcular({ modo, valor, aliqIss, aliqCbs, aliqIbs, pIRRF, pCSLL, pINSS }) {
-  const issBps = toBps(aliqIss), cbsBps = toBps(aliqCbs), ibsBps = toBps(aliqIbs)
-  const valorC = rnd(Number(valor) * 100)
-
-  const calcDe = (vServC) => {
-    const issC = rnd(vServC * issBps / 10000)
-    const bcC  = vServC - issC                                   // PIS/Cofins não deduzem em 2027+
-    const cbsC = rnd(bcC * cbsBps / 10000)
-    // IBS total arredondado uma vez; repartição 50/50 UF/Município (sobra de centavo vai ao município)
-    const ibsC    = rnd(bcC * ibsBps / 10000)
-    const ibsUfC  = rnd(ibsC / 2)
-    const ibsMunC = ibsC - ibsUfC
-    return { vServC, issC, bcC, cbsC, ibsUfC, ibsMunC, ibsC }
-  }
-
-  let c, avisoTotal = null
-  if (modo === 'total') {
-    // Encontra vServ tal que vServ + CBS + IBS = total informado
-    const k = 1 + (cbsBps + ibsBps) / 10000 * (1 - issBps / 10000)
-    let v0 = rnd(valorC / k)
-    let best = null
-    for (let v = v0 - 3; v <= v0 + 3; v++) {
-      const t = calcDe(v)
-      const tot = t.vServC + t.cbsC + t.ibsC
-      const diff = Math.abs(tot - valorC)
-      if (!best || diff < best.diff) best = { t, tot, diff }
-    }
-    c = best.t
-    if (best.diff !== 0) avisoTotal = `Não há valor de serviço que feche exatamente o total informado; diferença de R$ ${(best.diff / 100).toFixed(2).replace('.', ',')}.`
-  } else {
-    c = calcDe(valorC)
-  }
-
-  const irC   = rnd(c.vServC * toBps(pIRRF) / 10000)
-  const csllC = rnd(c.vServC * toBps(pCSLL) / 10000)
-  const inssC = rnd(c.vServC * toBps(pINSS) / 10000)
-  const retC  = irC + csllC + inssC
-  const vLiqC = c.vServC - retC
-  const novosC = c.cbsC + c.ibsC
-  return {
-    ...c, irC, csllC, inssC, retC, vLiqC, novosC,
-    totalCobrarC: c.vServC + novosC,           // o que o tomador paga (serviço + IBS/CBS)
-    totalNfseC:   vLiqC + novosC,              // total da NFS-e após retenções
-    avisoTotal,
-  }
 }
 
 const brl = c => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -149,12 +99,6 @@ async function handle(event) {
     return Number.isFinite(n) && n >= 0 && n <= 100 ? n : def
   }
   const aliqIss = pct(b.aliqIss, 0)
-  // Redução de alíquota IBS/CBS (ex.: 70% em locação/cessão de imóveis; 60%/30% em outros regimes).
-  // Aplicada sobre as alíquotas de referência → alíquotas EFETIVAS usadas no cálculo.
-  const reducao = pct(b.reducao, 0)
-  const efetiva = ref => Math.round(ref * (1 - reducao / 100) * 10000) / 10000
-  const aliqCbsRef = pct(b.aliqCbs, 10.4), aliqIbsRef = pct(b.aliqIbs, 0.1)
-  const aliqCbs = efetiva(aliqCbsRef), aliqIbs = efetiva(aliqIbsRef)
   const pIRRF = pct(b.pIRRF, 0), pCSLL = pct(b.pCSLL, 0), pINSS = pct(b.pINSS, 0)
 
   // ── Perfil do prestador (somente leitura) ─────────────────────────
@@ -164,6 +108,14 @@ async function handle(event) {
   if (!pr.ok) return json(500, { error: `Erro ao carregar perfil (${pr.status})` })
   const p = (await pr.json())[0]
   if (!p) return json(404, { error: 'Perfil não encontrado' })
+
+  // Redução IBS/CBS: ajuste informado > padrão da tabela oficial do cClassTrib (informado ou do perfil).
+  // Aplicada sobre as alíquotas de referência → alíquotas EFETIVAS usadas no cálculo.
+  const cClassTribUsado = String(b.cclasstrib || p.nfse_cclasstrib || '').trim()
+  const padrao = reducaoPadrao(cClassTribUsado)
+  const redIbs = pct(b.reducaoIbs, padrao.ri), redCbs = pct(b.reducaoCbs, padrao.rc)
+  const aliqCbsRef = pct(b.aliqCbs, 10.4), aliqIbsRef = pct(b.aliqIbs, 0.1)
+  const aliqCbs = efetiva(aliqCbsRef, redCbs), aliqIbs = efetiva(aliqIbsRef, redIbs)
 
   const r = calcular({ modo, valor, aliqIss, aliqCbs, aliqIbs, pIRRF, pCSLL, pINSS })
 
@@ -184,7 +136,7 @@ async function handle(event) {
     `SIMULAÇÃO SEM VALOR FISCAL — regras de 2027 (competência ${competencia.slice(5)}/${competencia.slice(0, 4)}). ` +
     `Valor do serviço ${brl(r.vServC)}; ISS ${aliqIss.toFixed(2).replace('.', ',')}% = ${brl(r.issC)}; ` +
     `base IBS/CBS = serviço − ISS = ${brl(r.bcC)} (PIS/Cofins extintos). ` +
-    (reducao > 0 ? `Redução de ${fp(reducao)}% sobre as alíquotas de referência (CBS ${fp(aliqCbsRef)}%, IBS ${fp(aliqIbsRef)}%). ` : '') +
+    (redIbs > 0 || redCbs > 0 ? `Redução CBS ${fp(redCbs)}% / IBS ${fp(redIbs)}% (cClassTrib ${cClassTribUsado || '—'}) sobre as alíquotas de referência (CBS ${fp(aliqCbsRef)}%, IBS ${fp(aliqIbsRef)}%). ` : '') +
     `CBS ${fp(aliqCbs)}% = ${brl(r.cbsC)}; IBS ${fp(aliqIbs)}% = ${brl(r.ibsC)}. ` +
     `VALOR TOTAL A COBRAR (serviço + IBS/CBS): ${brl(r.totalCobrarC)}.`
 
@@ -236,7 +188,10 @@ async function handle(event) {
     ok: true,
     competencia,
     avisoTotal: r.avisoTotal,
-    aliquotas: { reducao, cbsRef: aliqCbsRef, ibsRef: aliqIbsRef, cbsEfetiva: aliqCbs, ibsEfetiva: aliqIbs },
+    aliquotas: {
+      cClassTrib: cClassTribUsado, redIbs, redCbs, cbsRef: aliqCbsRef, ibsRef: aliqIbsRef, cbsEfetiva: aliqCbs, ibsEfetiva: aliqIbs,
+      padraoIbs: padrao.ri, padraoCbs: padrao.rc, naTabela: padrao.encontrado, tabela: TABELA.versao,
+    },
     resumo: {
       valorServico: num(r.vServC), iss: num(r.issC), baseIbsCbs: num(r.bcC),
       cbs: num(r.cbsC), ibsUf: num(r.ibsUfC), ibsMun: num(r.ibsMunC), ibsTotal: num(r.ibsC),
