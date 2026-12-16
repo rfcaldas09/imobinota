@@ -264,8 +264,13 @@ function renderPage(doc, f, qrBuf) {
 
   // ── VALOR BRUTO ───────────────────────────────────────────────
   y += 3
-  t('VALOR BRUTO DA NOTA', PL + 2, y, W - 120, { bold: true, size: 9, align: 'right', color: DRK })
-  t(fmtVal(f.valorBruto),  PR - 115, y, 112, { bold: true, size: 9, align: 'right' })
+  // Competência ≥ 01/2027 com IBS/CBS (cobrados "por fora"): mostra o TOTAL da NFS-e (serviço + IBS/CBS),
+  // que é o que o tomador paga. O vServ isolado fica na seção IBS/CBS (base) e no XML — evita a leitura
+  // errada de que o "valor bruto" da nota seria menor que a mensalidade. Antes de 2027 nada muda.
+  const totalComIbsCbs = String(f.competencia || '').slice(0, 7) >= '2027-01' && (Number(f.totalIbsCbs) || 0) > 0
+  t(totalComIbsCbs ? 'VALOR TOTAL DA NFS-e (serviço + IBS/CBS)' : 'VALOR BRUTO DA NOTA', PL + 2, y, totalComIbsCbs ? W - 128 : W - 120, { bold: true, size: 9, align: 'right', color: DRK })
+  t(fmtVal(totalComIbsCbs ? +((Number(f.valorBruto) || 0) + (Number(f.totalIbsCbs) || 0)).toFixed(2) : f.valorBruto),
+    PR - 115, y, 112, { bold: true, size: 9, align: 'right' })
   vline(PR - 120, y, 13)
   y += 14; hline(y)
 

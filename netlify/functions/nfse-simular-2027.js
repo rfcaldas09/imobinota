@@ -46,7 +46,7 @@ const brl = c => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\
 const num = c => c / 100
 
 // ── PDF: reaproveita buildNfsePdf + carimbo diagonal "SIMULAÇÃO" (só nesta chamada) ──
-async function pdfComCarimbo(fields) {
+async function pdfComCarimbo(fields, resumoCobranca) {
   const origEnd = PDFDocument.prototype.end
   PDFDocument.prototype.end = function (...args) {
     try {
@@ -59,6 +59,23 @@ async function pdfComCarimbo(fields) {
         .text('SIMULAÇÃO', -270, -48, { width: 540, align: 'center', lineBreak: false })
       this.restore()
     } catch (e) { console.warn('[nfse-simular-2027] carimbo falhou:', e.message) }
+    // Quadro "resumo da cobrança" (só na simulação): o leiaute da NFS-e mostra o vServ como
+    // "VALOR BRUTO DA NOTA"; aqui destacamos o que o cliente de fato paga (mensalidade/boleto).
+    try {
+      if (resumoCobranca) {
+        const x = 28, bw = this.page.width - 56, y = 600, bh = 74
+        this.save()
+        this.opacity(1)
+        this.rect(x, y, bw, bh).fillAndStroke('#fff7ed', '#b45309')
+        this.fillColor('#7c2d12').font('Helvetica-Bold').fontSize(8)
+          .text('RESUMO DA COBRANÇA — SIMULAÇÃO (não faz parte do leiaute da NFS-e)', x + 10, y + 8, { width: bw - 20, lineBreak: false })
+        this.font('Helvetica').fontSize(8.5).fillColor('#333333')
+          .text(resumoCobranca.linha, x + 10, y + 24, { width: bw - 20, lineBreak: false })
+        this.font('Helvetica-Bold').fontSize(12).fillColor('#7c2d12')
+          .text(resumoCobranca.total, x + 10, y + 44, { width: bw - 20, lineBreak: false })
+        this.restore()
+      }
+    } catch (e) { console.warn('[nfse-simular-2027] resumo falhou:', e.message) }
     return origEnd.apply(this, args)
   }
   try {
@@ -135,7 +152,7 @@ async function handle(event) {
   const memoria =
     `SIMULAÇÃO SEM VALOR FISCAL — regras de 2027 (competência ${competencia.slice(5)}/${competencia.slice(0, 4)}). ` +
     `Valor do serviço ${brl(r.vServC)}; ISS ${aliqIss.toFixed(2).replace('.', ',')}% = ${brl(r.issC)}; ` +
-    `base IBS/CBS = serviço − ISS = ${brl(r.bcC)} (PIS/Cofins extintos). ` +
+    `base IBS/CBS = serviço - ISS = ${brl(r.bcC)} (PIS/Cofins extintos). ` +
     (redIbs > 0 || redCbs > 0 ? `Redução CBS ${fp(redCbs)}% / IBS ${fp(redIbs)}% (cClassTrib ${cClassTribUsado || '—'}) sobre as alíquotas de referência (CBS ${fp(aliqCbsRef)}%, IBS ${fp(aliqIbsRef)}%). ` : '') +
     `CBS ${fp(aliqCbs)}% = ${brl(r.cbsC)}; IBS ${fp(aliqIbs)}% = ${brl(r.ibsC)}. ` +
     `VALOR TOTAL A COBRAR (serviço + IBS/CBS): ${brl(r.totalCobrarC)}.`
@@ -182,7 +199,10 @@ async function handle(event) {
     impresso: `SIMULAÇÃO — ${agora.toLocaleString('pt-BR')}`,
   }
 
-  const pdf = await pdfComCarimbo(fields)
+  const pdf = await pdfComCarimbo(fields, {
+    linha: `Valor do serviço (vServ da nota) ${brl(r.vServC)}  +  CBS ${brl(r.cbsC)}  +  IBS ${brl(r.ibsC)}  =  ${brl(r.totalCobrarC)}`,
+    total: `MENSALIDADE TOTAL (valor do boleto): ${brl(r.totalCobrarC)}`,
+  })
 
   return json(200, {
     ok: true,
