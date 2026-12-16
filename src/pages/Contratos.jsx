@@ -7,6 +7,7 @@ import Badge from '../components/Badge'
 import Lc116Picker from '../components/Lc116Picker'
 import OnboardingWizard, { OnboardingBanner, useOnboarding } from '../components/OnboardingWizard'
 import AfiliadoModal from '../components/AfiliadoModal'
+import SimuladorNfse2027, { podeSimularNfse2027 } from '../components/SimuladorNfse2027'
 import * as XLSX from 'xlsx'
 
 const ic = (d, cls='') => (
@@ -233,8 +234,9 @@ function parseContratosXls(data, retDefaults = NAT_RET_DEFAULT_CTR) {
     const numContrato = String(r['Nº CONTRATO'] || r['N CONTRATO'] || r['NUM CONTRATO'] || r['NUMERO CONTRATO'] || '').trim() || null
     const situacaoLocacaoRaw = String(r['Situação'] || r['Situacao'] || '').trim()
     const situacaoLocacao = ['Andamento','Em desocupação','Desocupado'].includes(situacaoLocacaoRaw) ? situacaoLocacaoRaw : 'Andamento'
-    const pctMulta    = parseFloat(String(r['Multa (%)'] || r['% Multa'] || r['PCT MULTA'] || '').replace(',','.')) || null
-    const pctJurosMes = parseFloat(String(r['Juros Mês (%)'] || r['% Juros'] || r['PCT JUROS'] || '').replace(',','.')) || null
+    // Chaves já normalizadas em maiúsculas (r = chaves .toUpperCase())
+    const pctMulta    = parseFloat(String(r['MULTA (%)'] || r['% MULTA'] || r['PCT MULTA'] || '').replace(',','.')) || null
+    const pctJurosMes = parseFloat(String(r['JUROS MÊS (%)'] || r['JUROS MES (%)'] || r['% JUROS'] || r['PCT JUROS'] || '').replace(',','.')) || null
 
     return {
       _id:                    i,
@@ -1950,6 +1952,9 @@ function DeleteModal({ contract: c, onConfirm, onClose, deleting }) {
 // ── Drawer de detalhe do contrato ─────────────────────────────────
 function ContractDrawer({ contract: c, onClose, onEdit, onScan, onDelete, onToast }) {
   const [docType, setDocType] = useState(null)
+  const { user: drawerUser } = useAuth()
+  const [showSim, setShowSim] = useState(false)             // simulador NFS-e 2027 (conta liberada)
+  const podeSimular = podeSimularNfse2027(drawerUser?.email)
 
   useEffect(() => {
     const handle = e => { if (e.key === 'Escape') onClose() }
@@ -2020,6 +2025,12 @@ function ContractDrawer({ contract: c, onClose, onEdit, onScan, onDelete, onToas
                 className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-xl font-semibold text-sm hover:bg-emerald-700 transition-colors">
                 📄 Emitir NFS-e &amp; Boleto
               </button>
+              {podeSimular && (
+                <button onClick={() => setShowSim(true)}
+                  className="w-full flex items-center justify-center gap-2 bg-amber-50 text-amber-700 border border-amber-200 py-2.5 rounded-xl font-semibold text-sm hover:bg-amber-100 transition-colors">
+                  🧪 Simular NFS-e 2027 (IBS/CBS)
+                </button>
+              )}
               <button onClick={() => { onClose(); onEdit(c) }}
                 className="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-700 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-200 transition-colors">
                 <IcPencil c="w-4 h-4"/> Editar Contrato
@@ -2041,6 +2052,7 @@ function ContractDrawer({ contract: c, onClose, onEdit, onScan, onDelete, onToas
         </div>
       </div>
       {docType && <DocModal type={docType} contract={c} onClose={() => setDocType(null)} onToast={onToast}/>}
+      {showSim && podeSimular && <SimuladorNfse2027 contract={c} onClose={() => setShowSim(false)}/>}
     </>
   )
 }
