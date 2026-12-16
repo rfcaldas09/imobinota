@@ -9,7 +9,7 @@ import { LC116 } from '../lib/lc116'
 // A liberação real é feita no servidor; aqui o filtro é só para esconder o botão.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const SIMULADOR_NFSE_EMAILS = ['financeiro@outplan.com.br']
+export const SIMULADOR_NFSE_EMAILS = ['financeiro@outplan.com.br', 'contato@soloimobiliaria.com.br']
 export const podeSimularNfse2027 = (email) =>
   SIMULADOR_NFSE_EMAILS.includes(String(email || '').trim().toLowerCase())
 
