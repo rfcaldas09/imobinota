@@ -337,6 +337,32 @@ async function handle(event) {
     responseBody = retryRes.body
   }
 
+  // ── Retry automático para E0041 (município emissor ≠ município do CNPJ) ──────
+  // ME/EPP/MEI só emitem pelo município do CNPJ. Se a nota veio com um município diferente do
+  // cadastro (ex.: IBGE do tomador digitado no campo do prestador), refaz o envio com o do perfil.
+  // Se o perfil também estiver errado, o SEFIN rejeita de novo e o erro (já com instrução) é mostrado.
+  let avisoMunicipio = null
+  const _simplesOuMei = ['simples', 'mei'].includes(String(config.regime || '').toLowerCase())
+  if (httpStatus !== 201 && hasErrCode(responseBody, 'E0041') && _simplesOuMei &&
+      p.nfse_municipio_ibge && String(config.municipioIbge) !== String(p.nfse_municipio_ibge)) {
+    const ibgeErrado = config.municipioIbge
+    console.log(`[nfse-emitir] E0041 — município da nota (${ibgeErrado}) ≠ perfil (${p.nfse_municipio_ibge}). Reprocessando com o município do perfil...`)
+    config.municipioIbge = p.nfse_municipio_ibge
+    config.inscMun       = p.inscricao_municipal || null   // IM da nota pertencia ao outro município
+    const dpsRetry  = buildDpsXml(config, cobData, homologacao)
+    const signRetry = signDps(dpsRetry, privateKey, certForge)
+    const retryRes  = await postWithMtls(sefinUrl, signRetry, certPem, forge.pki.privateKeyToPem(privateKey))
+    console.log('[nfse-emitir] retry E0041 com município do perfil — status:', retryRes.status, '| body:', retryRes.body)
+    httpStatus   = retryRes.status
+    responseBody = retryRes.body
+    if (httpStatus === 201) {
+      // grava o município realmente usado (reprocessamentos futuros não repetem o erro)
+      cobData.prestMunicipioIbge = p.nfse_municipio_ibge
+      cobData.prestInscricaoMunicipal = null
+      avisoMunicipio = `O município emissor informado na nota (${ibgeErrado}) não correspondia ao do CNPJ; a nota foi emitida com o município do cadastro (${p.nfse_municipio_ibge}${p.nfse_municipio_nome ? ' — ' + p.nfse_municipio_nome : ''}).`
+    }
+  }
+
   // SEFIN retorna 201 para sucesso
   if (httpStatus !== 201) {
     // Extrai mensagem legível dos erros do SEFIN (formato JSON { erros: [{Codigo, Descricao, Complemento}] })
@@ -357,7 +383,7 @@ async function handle(event) {
             let msg = cod ? `[${cod}] ${desc}${compl ? ': ' + compl : ''}` : desc
             // E0039: município não habilitado — mensagem clara para o usuário
             if (cod === 'E0039') {
-              const ibgeEnviado = municipioIbgeResolved || p.nfse_municipio_ibge || ''
+              const ibgeEnviado = config.municipioIbge || p.nfse_municipio_ibge || ''
               const ibgePerfil  = p.nfse_municipio_ibge || ''
               const munNome     = p.nfse_municipio_nome || ''
               const override    = ibgeEnviado !== ibgePerfil
@@ -367,12 +393,45 @@ async function handle(event) {
                 msg = `O município emissor (IBGE ${ibgeEnviado}${munNome ? ` — ${munNome}` : ''}) não está habilitado no Sistema Nacional NFS-e. Entre em contato com a Prefeitura para verificar o cadastramento do município.`
               }
             }
+            // E0041: ME/EPP/MEI só emite pelo município do endereço no CNPJ (cadastro da Receita)
+            if (cod === 'E0041') {
+              const ibgeEnviado = config.municipioIbge || p.nfse_municipio_ibge || ''
+              const munNome     = p.nfse_municipio_nome || ''
+              const override    = ibgeEnviado !== (p.nfse_municipio_ibge || '')
+              msg = `[E0041] O município emissor enviado (IBGE ${ibgeEnviado}${munNome && !override ? ` — ${munNome}` : ''}) não é o município do endereço deste CNPJ no cadastro da Receita Federal. ` +
+                `Empresas do Simples (ME/EPP) e MEI só podem emitir pelo município do CNPJ. ` +
+                `Consulte o CNPJ ${digits(p.cnpj)} no cartão CNPJ da Receita, veja o município do endereço e ajuste ` +
+                (override ? 'o campo "Município emissor" desta nota' : 'o município em Configurações → Fiscal') +
+                ' para o mesmo código IBGE (7 dígitos). Se a empresa mudou de cidade, atualize antes o endereço no CNPJ.'
+            }
+            // E0718: certificado de assinatura ≠ emitente da DPS — mostra os CNPJs para o usuário achar a causa
+            if (cod === 'E0718') {
+              const certCnpj = ((certCnAttr.match(/\d{14}/) || certSerial2.match(/\d{14}/) || [])[0]) || ''
+              const prestCnpj = digits(p.cnpj)
+              const mesmaBase = certCnpj && prestCnpj && certCnpj.slice(0, 8) === prestCnpj.slice(0, 8)
+              msg = `[E0718] A assinatura deve ser feita com o certificado digital do emitente da DPS. ` +
+                `Prestador (emitente): ${prestCnpj || '—'}. Certificado usado (${useContratoCert ? 'do contrato' : 'do perfil'}): ` +
+                `${certCnpj ? certCnpj : 'CNPJ não identificado no certificado'}${certCnAttr ? ` (${certCnAttr})` : ''}. ` +
+                (certCnpj && certCnpj === prestCnpj
+                  ? 'Os CNPJs coincidem; confira se o certificado está dentro da validade e se é o e-CNPJ A1 correto.'
+                  : mesmaBase
+                    ? 'O certificado é de outro estabelecimento da mesma empresa; use o certificado do CNPJ emitente.'
+                    : 'O certificado é de outro CNPJ: envie o A1 do próprio prestador em Configurações, ou cadastre procuração eletrônica para o titular do certificado no Portal Nacional da NFS-e.')
+            }
             return msg
           }).join('\n')
         }
       } catch { userMessage = responseBody.slice(0, 500) || userMessage }
     }
 
+    // Diagnóstico gravado junto da nota com erro (consulta no banco, sem depender do log do Netlify)
+    cobData.diagEnvio = {
+      cLocEmi: config.municipioIbge || p.nfse_municipio_ibge || null,
+      cnpjPrestador: digits(p.cnpj),
+      certOrigem: useContratoCert ? 'contrato' : 'perfil',
+      certCN: certCnAttr || null,
+      httpStatus,
+    }
     await gravarEmissao(SUPABASE_URL, SERVICE_KEY, {
       user_id: userId, cobranca_id: cobId || null,
       numero_dps: novNumero, competencia: cobData.mesRef,
@@ -476,6 +535,7 @@ async function handle(event) {
       xml:         nfseXml,
       emissaoId,
       ...(alertaIbsCbs ? { alertaIbsCbs } : {}),
+      ...(avisoMunicipio ? { avisoMunicipio } : {}),
     }),
   }
 }
