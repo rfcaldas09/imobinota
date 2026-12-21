@@ -25,7 +25,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_KEY
 
 // E-mails liberados (minúsculas). Pode ser sobrescrito por env SIMULADOR_NFSE_EMAILS (lista separada por vírgula).
-const ALLOWED = (process.env.SIMULADOR_NFSE_EMAILS || 'financeiro@outplan.com.br,contato@soloimobiliaria.com.br')
+const ALLOWED = (process.env.SIMULADOR_NFSE_EMAILS || 'financeiro@outplan.com.br,contato@soloimobiliaria.com.br,flores@cidadesimobiliaria.com.br')
   .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
 
 const CORS = {
