@@ -6,6 +6,8 @@
  * Uso: dado um código LC 116 selecionado, retorna os campos IBS/CBS correspondentes.
  */
 
+import TABELA_CCLASSTRIB from './cclasstrib-reducao.json'
+
 // Map: lc116_code -> { nbs: string (primeiro código), nbsOpcoes: string[], indop, cclasstrib, cclasstrib_nome }
 const REFORMA_MAP = {
   "1.01": { nbs: "1.1502.10.00", nbsOpcoes: ["1.1502.10.00", "1.1502.20.00", "1.1502.40.00", "1.1502.50.00", "1.1502.90.00", "1.1503.00.00", "1.1504.00.00", "1.1505.00.00", "1.1507.10.00", "1.1507.20.00", "1.1507.90.00"], indop: "100301", cclasstrib: "000001", cclasstrib_nome: "Situações tributadas integralmente pelo IBS e CBS." },
@@ -220,11 +222,21 @@ export function getReformaByLc116(lc116) {
   return REFORMA_MAP[lc116] ?? null
 }
 
-// Lista única de cClassTrib para uso em dropdowns
-const _seen = new Set()
-export const CCLASSTRIB_OPTIONS = Object.values(REFORMA_MAP)
-  .filter(v => v.cclasstrib && !_seen.has(v.cclasstrib) && _seen.add(v.cclasstrib))
-  .map(v => ({ value: v.cclasstrib, label: `${v.cclasstrib} — ${v.cclasstrib_nome}` }))
+// Lista única de cClassTrib para uso em dropdowns:
+// códigos usados no mapa LC116 + TODOS os códigos aceitos em NFS-e na tabela oficial (cclasstrib-reducao.json),
+// com a redução oficial no rótulo (ex.: 200046 — Operações com bens imóveis — redução 50%).
+const _nomes = new Map()
+Object.values(REFORMA_MAP).forEach(v => { if (v.cclasstrib) _nomes.set(v.cclasstrib, v.cclasstrib_nome) })
+Object.entries(TABELA_CCLASSTRIB.codigos).forEach(([cod, e]) => {
+  if (e.nfse && !_nomes.has(cod)) _nomes.set(cod, e.d)
+})
+const _sufRed = cod => {
+  const e = TABELA_CCLASSTRIB.codigos[cod]
+  if (!e || (!e.ri && !e.rc)) return ''
+  return e.ri === e.rc ? ` — redução ${e.ri}%` : ` — redução IBS ${e.ri}% / CBS ${e.rc}%`
+}
+export const CCLASSTRIB_OPTIONS = [..._nomes.entries()]
+  .map(([cod, nome]) => ({ value: cod, label: `${cod} — ${nome}${_sufRed(cod)}` }))
   .sort((a, b) => a.value.localeCompare(b.value))
 
 export default REFORMA_MAP

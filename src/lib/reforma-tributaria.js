@@ -47,6 +47,7 @@ export const CINDOP_OPTIONS = [
   // Local: onde o imóvel está situado
   { value: '020101', label: '020101 — Bem imóvel / bem imaterial relacionado a imóvel (operação onerosa) — Localidade do imóvel' },
   { value: '020201', label: '020201 — Serviço prestado fisicamente sobre bem imóvel — Localidade do imóvel' },
+  { value: '020301', label: '020301 — Serviços de administração e intermediação de bens imóveis — Localidade do imóvel' },
 
   // ── Eventos, espetáculos, entretenimento presenciais (inc. IV-a, art. 11)
   { value: '040101', label: '040101 — Evento / espetáculo / atividade de entretenimento presencial — Local do evento' },
