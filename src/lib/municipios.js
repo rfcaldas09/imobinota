@@ -223,6 +223,10 @@ export const MUNICIPIOS_SUL = [
   { ibge:'4316907', nome:'Santa Maria — RS',     nac:true  },
   { ibge:'4314407', nome:'Pelotas — RS',         nac:true,  nacEm:'2026-08-01' },
   { ibge:'4309100', nome:'Gramado — RS',         nac:false },
+  // ── SÃO PAULO ───────────────────────────────────────────────────────────────
+  // São Paulo capital: Emissor Nacional obrigatório para optantes do Simples desde 01/11/2026
+  // (boletim da Secretaria Municipal da Fazenda). Alíquota de ISS varia por serviço — não pré-preencher.
+  { ibge:'3550308', nome:'São Paulo — SP',       nac:true  },
   // ── PERNAMBUCO ──────────────────────────────────────────────────────────────
   { ibge:'2604106', nome:'Caruaru — PE',          nac:true  },
   // ── PARANÁ ──────────────────────────────────────────────────────────────────
