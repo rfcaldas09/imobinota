@@ -32,7 +32,7 @@ const PROFILE_COLS = new Set([
   'company_name', 'cnpj', 'inscricao_municipal', 'telefone', 'email_contato',
   'regime_tributario', 'aliquota_iss', 'aliquota_simples',
   'ret_irrf', 'ret_csll', 'ret_cofins', 'ret_pis', 'ret_inss',
-  'nfse_municipio_ibge', 'nfse_municipio_nome', 'nfse_codigo_servico', 'nfse_desc_servico', 'nfse_ctribmun',
+  'nfse_municipio_ibge', 'nfse_municipio_nome', 'nfse_codigo_servico', 'nfse_desc_servico', 'nfse_ctribmun', 'nfse_cod_servico_pref',
   'nfse_serie', 'nfse_logradouro', 'nfse_numero_end', 'nfse_bairro', 'nfse_cep',
   'nfse_ultimo_numero',
   'nfse_nbs', 'nfse_cst', 'nfse_cindop', 'nfse_cclasstrib',

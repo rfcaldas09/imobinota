@@ -42,7 +42,7 @@ const EMPTY = {
   company: '', cnpj: '', inscMun: '', telefone: '', emailContato: '',
   regime: 'simples', aliquota: '', aliquotaSimples: '',
   retIRRF: '', retCSLL: '', retCOFINS: '', retPIS: '', retINSS: '',
-  municipioIbge: '', municipioNome: '', codigoServico: '6.04', ctribmun: '', descServico: '',
+  municipioIbge: '', municipioNome: '', codigoServico: '6.04', ctribmun: '', codServicoPref: '', descServico: '',
   logradouro: '', numeroEnd: '', bairro: '', cep: '', numeroInicial: '1',
   nbs: '', cst: '', cindop: '', cclasstrib: '',
   aliquotaCbs: '0.9', aliquotaIbs: '0.1', aliquotaIbsUf: '0.0167', aliquotaIbsMun: '0.0833',
@@ -110,7 +110,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
           supabase.from('profiles').select(
             'company_name, cnpj, inscricao_municipal, telefone, email_contato, regime_tributario, aliquota_iss, aliquota_simples,' +
             'ret_irrf, ret_csll, ret_cofins, ret_pis, ret_inss,' +
-            'nfse_municipio_ibge, nfse_municipio_nome, nfse_codigo_servico, nfse_ctribmun, nfse_desc_servico,' +
+            'nfse_municipio_ibge, nfse_municipio_nome, nfse_codigo_servico, nfse_ctribmun, nfse_cod_servico_pref, nfse_desc_servico,' +
             'nfse_logradouro, nfse_numero_end, nfse_bairro, nfse_cep, nfse_ultimo_numero,' +
             'nfse_nbs, nfse_cst, nfse_cindop, nfse_cclasstrib,' +
             'aliquota_cbs, aliquota_ibs, aliquota_ibs_uf, aliquota_ibs_mun, aliquota_pis_proprio, aliquota_cofins_proprio,' +
@@ -142,6 +142,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
           municipioNome: data?.nfse_municipio_nome || '',
           codigoServico: data?.nfse_codigo_servico || '6.04',
           ctribmun:      data?.nfse_ctribmun || '',
+          codServicoPref: data?.nfse_cod_servico_pref || '',
           descServico:   data?.nfse_desc_servico || '',
           logradouro: data?.nfse_logradouro || '', numeroEnd: data?.nfse_numero_end || '',
           bairro: data?.nfse_bairro || '', cep: data?.nfse_cep || '',
@@ -227,7 +228,7 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
         ret_irrf: parseRet(f.retIRRF), ret_csll: parseRet(f.retCSLL), ret_cofins: parseRet(f.retCOFINS),
         ret_pis: parseRet(f.retPIS), ret_inss: parseRet(f.retINSS),
         nfse_municipio_ibge: ibge, nfse_municipio_nome: f.municipioNome,
-        nfse_codigo_servico: f.codigoServico, nfse_ctribmun: f.ctribmun || null, nfse_desc_servico: f.descServico || null,
+        nfse_codigo_servico: f.codigoServico, nfse_ctribmun: f.ctribmun || null, nfse_cod_servico_pref: f.codServicoPref || null, nfse_desc_servico: f.descServico || null,
         nfse_serie: 'NFSE',
         nfse_logradouro: f.logradouro, nfse_numero_end: f.numeroEnd, nfse_bairro: f.bairro, nfse_cep: f.cep,
         nfse_ultimo_numero: Math.max(0, parseInt(f.numeroInicial || '1', 10) - 1),
@@ -425,6 +426,10 @@ export default function AfiliadoModal({ afiliadoId, onClose, onSaved }) {
 
                 <Row label="Código municipal (cTribMun) — opcional" hint="3 dígitos. Só preencha se o município desdobra o código nacional (ex.: São Paulo — Medicina PJ = 097). Em branco, não é enviado.">
                   <Inp value={f.ctribmun} onChange={e => set('ctribmun', e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="Ex: 097"/>
+                </Row>
+
+                <Row label="Código de serviço da prefeitura — opcional" hint="Só para emissão pelo sistema municipal (via Focus NFe). Em São Paulo são 5 dígitos, ex.: 04030 (Medicina e biomedicina PJ).">
+                  <Inp value={f.codServicoPref} onChange={e => set('codServicoPref', e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="Ex: 04030"/>
                 </Row>
 
                 <Row label="Descrição do serviço na NFS-e" hint='Campo "xDescServ". Máx. 150 caracteres.'>

@@ -423,6 +423,7 @@ export default function Config() {
     municipioNome: '',
     codigoServico: '6.04',
     ctribmun:      '',
+    codServicoPref: '',
     descServico:   '',
     logradouro:    '',
     numeroEnd:     '',
@@ -511,6 +512,7 @@ export default function Config() {
           municipioNome:     data?.nfse_municipio_nome       || '',
           codigoServico:     data?.nfse_codigo_servico       || '6.04',
           ctribmun:          data?.nfse_ctribmun             || '',
+          codServicoPref:    data?.nfse_cod_servico_pref     || '',
           descServico:   data?.nfse_desc_servico    || '',
           // Reforma Tributária (IBS/CBS) — informativos
           // Migração automática: CST antigo (2 dígitos ex: '01') → novo (3 dígitos ex: '000')
@@ -703,6 +705,7 @@ export default function Config() {
         nfse_municipio_nome:      f.municipioNome,
         nfse_codigo_servico:      f.codigoServico,
         nfse_ctribmun:            f.ctribmun || null,
+        nfse_cod_servico_pref:    f.codServicoPref || null,
         nfse_desc_servico:   f.descServico || null,
         nfse_serie:          'NFSE',
         nfse_logradouro:     f.logradouro,
@@ -1221,6 +1224,17 @@ export default function Config() {
                   value={f.ctribmun}
                   onChange={e => set('ctribmun', e.target.value.replace(/\D/g, '').slice(0, 3))}
                   placeholder="Ex: 097"
+                />
+              </Row>
+
+              <Row
+                label="Código de serviço da prefeitura — opcional"
+                hint="Só para emissão pelo sistema municipal (via Focus NFe). Em São Paulo são 5 dígitos, ex.: 04030 (Medicina e biomedicina PJ)."
+              >
+                <Inp
+                  value={f.codServicoPref}
+                  onChange={e => set('codServicoPref', e.target.value.replace(/\D/g, '').slice(0, 5))}
+                  placeholder="Ex: 04030"
                 />
               </Row>
 

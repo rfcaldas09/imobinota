@@ -51,14 +51,17 @@ async function handle(event) {
 
   // ── 1. Carrega perfil ─────────────────────────────────────────
   console.log('[nfse-emitir-focus] carregando perfil userId:', userId)
-  const profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY,
-    `profiles?id=eq.${userId}&select=company_name,cnpj,inscricao_municipal,` +
+  const profSelectFocus = (extra) =>
+    `profiles?id=eq.${userId}&select=company_name,cnpj,inscricao_municipal,${extra}` +
     `nfse_municipio_ibge,nfse_municipio_nome,nfse_codigo_servico,nfse_desc_servico,` +
     `nfse_ultimo_numero,focus_token,focus_token_prod,focus_homologacao,focus_nfse_legado,` +
     `nfse_logradouro,nfse_numero_end,nfse_bairro,nfse_cep,` +
     `regime_tributario,aliquota_iss,nfse_nbs,nfse_cst,nfse_cindop,nfse_cclasstrib,aliquota_cbs,aliquota_ibs,aliquota_ibs_uf,aliquota_ibs_mun,aliquota_pis_proprio,aliquota_cofins_proprio,` +
     `email_provider,from_name,reply_to,email_subject,email_body,smtp_host,smtp_port,smtp_user,smtp_pass,smtp_encryption,from_email`
-  )
+  // nfse_cod_servico_pref: código de serviço da prefeitura (ex.: São Paulo, 5 dígitos). Coluna nova:
+  // se a migration 20261222_nfse_cod_servico_pref.sql ainda não rodou, tenta sem ela.
+  let profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelectFocus('nfse_cod_servico_pref,'))
+  if (profRes.status === 400) profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelectFocus(''))
   if (!profRes.ok) throw new Error(`Erro ao buscar perfil: ${profRes.status}`)
   const profiles = await profRes.json()
   const p = profiles[0]
@@ -82,6 +85,20 @@ async function handle(event) {
   if (!focusToken) {
     const missing = homologacao ? 'homologação' : 'produção'
     return { statusCode: 400, body: JSON.stringify({ error: `Token de ${missing} não encontrado. Clique em "Atualizar cadastro na Focus NFe" em Configurações → Fiscal.` }) }
+  }
+
+  // ── 1b. São Paulo (sistema municipal próprio): exige o código de serviço da prefeitura (5 dígitos) ──
+  // Validado ANTES de consumir número de RPS. Ex.: Medicina e biomedicina PJ = 04030.
+  const ibgeEmissor = String(cobData.prestMunicipioIbge || p.nfse_municipio_ibge || '').replace(/\D/g, '').slice(0, 7)
+  const ehSaoPaulo  = ibgeEmissor === '3550308'
+  const codServicoSP = (() => {
+    const raw = String(cobData.codServicoPref || p.nfse_cod_servico_pref || '').replace(/\D/g, '')
+    return /^\d{4,5}$/.test(raw) ? raw.padStart(5, '0') : null
+  })()
+  if (ehSaoPaulo && !codServicoSP) {
+    return { statusCode: 400, body: JSON.stringify({
+      error: 'Para emitir em São Paulo pelo sistema da prefeitura é preciso informar o "Código de serviço da prefeitura" (5 dígitos, ex.: 04030) em Configurações → Fiscal (ou no cadastro do afiliado).',
+    }) }
   }
 
   // ── 2. Incrementa número RPS ──────────────────────────────────
@@ -333,6 +350,31 @@ async function handle(event) {
         // Reforma Tributária (IBS/CBS) — legado AtendeNet: alíquotas + valores explícitos
         ...ibsCbsLegado,
       },
+    }
+
+    // ── São Paulo (provedor próprio da prefeitura — Nota Fiscal Paulistana) ──
+    // Formato conforme guia Focus NFe: item_lista_servico = código de 5 dígitos da prefeitura
+    // (não usa CNAE nem código tributário do município); tributacao_rps; campos da Reforma (layout v2).
+    // ATENÇÃO: formato NÃO validado em produção — testar antes em homologação (focus_homologacao = true).
+    // Ref: https://focusnfe.com.br/guides/nfse/municipios-integrados/sao-paulo-sp/
+    if (ehSaoPaulo) {
+      focusPayload.tributacao_rps = 'T'                  // T = tributado em São Paulo
+      focusPayload.exigibilidade_suspensa = 0
+      focusPayload.finalidade_emissao     = 0
+      focusPayload.consumidor_final       = 0
+      focusPayload.indicador_destinatario = 0
+      focusPayload.servico.item_lista_servico = codServicoSP
+      delete focusPayload.servico.situacao_tributaria    // específico do IPM/AtendeNet
+      focusPayload.servico.base_calculo        = valorServicos
+      focusPayload.servico.valor_final_cobrado = valorServicos
+      focusPayload.servico.valor_ipi           = 0
+      // Reforma Tributária: nomes do guia de São Paulo (sem os campos de alíquota do AtendeNet)
+      for (const k of ['ibs_cbs_situacao_tributaria', 'ibs_cbs_base_calculo', 'ibs_cbs_codigo_municipio_incidencia',
+        'ibs_uf_aliquota', 'ibs_uf_aliquota_efetiva', 'ibs_mun_aliquota', 'ibs_mun_aliquota_efetiva',
+        'cbs_aliquota', 'cbs_aliquota_efetiva']) delete focusPayload.servico[k]
+      if (nbsCode)        focusPayload.servico.codigo_nbs = nbsCode
+      if (nfseCindop)     focusPayload.servico.codigo_indicador_operacao = nfseCindop
+      if (nfseCclasstrib) focusPayload.servico.ibs_cbs_classificacao_tributaria = nfseCclasstrib
     }
 
     // Remove campos undefined recursivamente

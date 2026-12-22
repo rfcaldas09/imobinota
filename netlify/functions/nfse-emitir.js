@@ -424,6 +424,15 @@ async function handle(event) {
                 `(2) a empresa está cadastrada/habilitada no Emissor Nacional (portal nfse.gov.br, com o certificado digital da empresa). ` +
                 `Empresas que sempre emitiram só pelo sistema da prefeitura, principalmente fora do Simples Nacional, podem ainda não ter esse cadastro. ` +
                 `Se o município não for o do CNPJ, ajuste o "Município emissor"; se estiver correto, faça a habilitação no Emissor Nacional e reprocesse.`
+              // São Paulo fora do Simples: o Emissor Nacional só é obrigatório para Simples/autônomos
+              // e a prefeitura não carregou as demais empresas no cadastro nacional (CNC).
+              const semSimples = p.regime_tributario && p.regime_tributario !== 'simples'
+              if (String(ibgeEnviado) === '3550308' && semSimples) {
+                msg = `[E0084] A Prefeitura de São Paulo ainda não cadastrou esta empresa (CNPJ ${digits(p.cnpj)}, ${p.regime_tributario === 'presumido' ? 'Lucro Presumido' : 'Lucro Real'}) ` +
+                  `no cadastro nacional da NFS-e, por isso o Emissor Nacional recusa a nota. Em São Paulo a emissão pelo padrão nacional é obrigatória só para o Simples Nacional e autônomos. ` +
+                  `Para esta empresa a emissão deve ser feita pelo sistema da prefeitura: o administrador deve ativar o provedor "Focus NFe" no cadastro dela e informar o "Código de serviço da prefeitura" (5 dígitos, ex.: 04030). ` +
+                  `Não reprocesse novamente: cada tentativa consome um número de DPS.`
+              }
             }
             // E0718: certificado de assinatura ≠ emitente da DPS — mostra os CNPJs para o usuário achar a causa
             if (cod === 'E0718') {
