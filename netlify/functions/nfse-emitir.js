@@ -414,6 +414,17 @@ async function handle(event) {
                 (override ? 'o campo "Município emissor" desta nota' : 'o município em Configurações → Fiscal') +
                 ' para o mesmo código IBGE (7 dígitos). Se a empresa mudou de cidade, atualize antes o endereço no CNPJ.'
             }
+            // E0084: CNPJ sem estabelecimento/domicílio no município emissor segundo CNPJ + CNC NFS e
+            if (cod === 'E0084') {
+              const ibgeEnviado = config.municipioIbge || p.nfse_municipio_ibge || ''
+              const munNome     = p.nfse_municipio_nome || ''
+              msg = `[E0084] O Sistema Nacional NFS-e não encontrou este CNPJ (${digits(p.cnpj)}) como contribuinte do município emissor ` +
+                `(IBGE ${ibgeEnviado}${munNome ? ` — ${munNome}` : ''}). Confira duas coisas: ` +
+                `(1) no cartão CNPJ da Receita, o município do endereço (matriz ou filial) é o mesmo do município emissor; ` +
+                `(2) a empresa está cadastrada/habilitada no Emissor Nacional (portal nfse.gov.br, com o certificado digital da empresa). ` +
+                `Empresas que sempre emitiram só pelo sistema da prefeitura, principalmente fora do Simples Nacional, podem ainda não ter esse cadastro. ` +
+                `Se o município não for o do CNPJ, ajuste o "Município emissor"; se estiver correto, faça a habilitação no Emissor Nacional e reprocesse.`
+            }
             // E0718: certificado de assinatura ≠ emitente da DPS — mostra os CNPJs para o usuário achar a causa
             if (cod === 'E0718') {
               const certCnpj = ((certCnAttr.match(/\d{14}/) || certSerial2.match(/\d{14}/) || [])[0]) || ''
