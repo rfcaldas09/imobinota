@@ -16,7 +16,7 @@ insert into lc116_mapa (cod_antigo, cod_novo) values
   ('12.15','13.03'),
   ('12.16','13.04'),
   ('15.05','15.16'),
-  ('15.09','15.08'),
+  
   ('15.10','15.12'),
   ('15.16','15.14'),
   ('17.07','17.08'),
@@ -86,7 +86,10 @@ update nfse_emissoes
    and user_id = (select id from auth.users where email = 'fiscal@cgassessoria.com')
    and cob_data_json->>'codServicoLc116' = '17.18';
 
--- ── BLOCO 7 (OPCIONAL, só após conferir os blocos 2-5): correção em massa ───
+-- ── BLOCO 7 (NÃO RODAR se o bloco 6 já foi executado!) ──────────────────────
+-- O mapa é um deslocamento em cadeia (17.18->17.19, 17.19->17.20...). Quem já foi corrigido à mão
+-- seria deslocado DE NOVO (ex.: CG 17.19 viraria 17.20). Prefira corrigir caso a caso.
+-- 15.09 foi retirado do mapa: na lei 15.09 é leasing e 15.08 é crédito — corretora de seguros usa 10.01.
 -- update profiles  p set nfse_codigo_servico = m.cod_novo from lc116_mapa m where m.cod_antigo = p.nfse_codigo_servico;
 -- update contratos c set cod_servico_lc116   = m.cod_novo from lc116_mapa m where m.cod_antigo = c.cod_servico_lc116;
 

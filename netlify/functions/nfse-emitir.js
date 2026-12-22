@@ -86,7 +86,12 @@ async function handle(event) {
     `nfse_nbs,nfse_cst,nfse_cindop,nfse_cclasstrib,` +
     `email_provider,from_name,reply_to,email_subject,email_body,` +
     `smtp_host,smtp_port,smtp_user,smtp_pass,smtp_encryption,from_email`
-  let profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('aliquota_simples,valor_inclui_ibs_cbs,'))
+  let profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('nfse_ctribmun,aliquota_simples,valor_inclui_ibs_cbs,'))
+  if (profRes.status === 400) {
+    // Coluna nfse_ctribmun ainda não criada (migration 20261222_nfse_ctribmun.sql) → segue sem ela
+    console.warn('[nfse-emitir] select com nfse_ctribmun falhou (400) — tentando sem a coluna.')
+    profRes = await supabaseFetch(SUPABASE_URL, SERVICE_KEY, profSelect('aliquota_simples,valor_inclui_ibs_cbs,'))
+  }
   if (profRes.status === 400) {
     // Colunas novas ainda não criadas (migration pendente) → tenta sem a de IBS/CBS, depois sem nenhuma
     console.warn('[nfse-emitir] select com valor_inclui_ibs_cbs falhou (400) — tentando sem a coluna. Rode a migration 20261216_ibs_cbs_valor_inclui.sql')
@@ -228,7 +233,12 @@ async function handle(event) {
     cTribNac:      cTribNacResolved,
     // cTribMun: código de serviço municipal (conforme tabela da prefeitura, opcional no XSD)
     // Só inclui se o usuário configurou um código puramente numérico em Configurações → Fiscal
-    cTribMun:      /^\d+$/.test((p.nfse_codigo_servico || '').trim()) ? p.nfse_codigo_servico.trim() : null,
+    // Prioridade: campo explícito do perfil (nfse_ctribmun, 3 dígitos — ex.: São Paulo 097) > legado numérico.
+    cTribMun:      (() => {
+      const explicito = String(p.nfse_ctribmun || '').replace(/\D/g, '')
+      if (/^\d{3}$/.test(explicito)) return explicito
+      return /^\d+$/.test((p.nfse_codigo_servico || '').trim()) ? p.nfse_codigo_servico.trim() : null
+    })(),
     aliquota:      parseFloat((p.aliquota_iss || '2').toString().replace(',', '.')).toFixed(2),
     // Alíquota efetiva do Simples (DAS) para totTrib/pTotTribSN; vazio → cai no ISS (legado)
     aliquotaSimples: (() => {

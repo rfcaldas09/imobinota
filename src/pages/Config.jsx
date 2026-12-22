@@ -422,6 +422,7 @@ export default function Config() {
     municipioIbge: '',
     municipioNome: '',
     codigoServico: '6.04',
+    ctribmun:      '',
     descServico:   '',
     logradouro:    '',
     numeroEnd:     '',
@@ -509,6 +510,7 @@ export default function Config() {
           municipioIbge:     data?.nfse_municipio_ibge       || '',
           municipioNome:     data?.nfse_municipio_nome       || '',
           codigoServico:     data?.nfse_codigo_servico       || '6.04',
+          ctribmun:          data?.nfse_ctribmun             || '',
           descServico:   data?.nfse_desc_servico    || '',
           // Reforma Tributária (IBS/CBS) — informativos
           // Migração automática: CST antigo (2 dígitos ex: '01') → novo (3 dígitos ex: '000')
@@ -700,6 +702,7 @@ export default function Config() {
         nfse_municipio_ibge:      f.municipioIbge,
         nfse_municipio_nome:      f.municipioNome,
         nfse_codigo_servico:      f.codigoServico,
+        nfse_ctribmun:            f.ctribmun || null,
         nfse_desc_servico:   f.descServico || null,
         nfse_serie:          'NFSE',
         nfse_logradouro:     f.logradouro,
@@ -1209,6 +1212,17 @@ export default function Config() {
                   ...(r ? { nbs: r.nbs, cindop: r.indop, cclasstrib: r.cclasstrib } : {}),
                 }))
               }} />
+
+              <Row
+                label="Código municipal (cTribMun) — opcional"
+                hint="3 dígitos. Só preencha se o seu município desdobra o código nacional (ex.: São Paulo — Medicina PJ = 097). Em branco, não é enviado."
+              >
+                <Inp
+                  value={f.ctribmun}
+                  onChange={e => set('ctribmun', e.target.value.replace(/\D/g, '').slice(0, 3))}
+                  placeholder="Ex: 097"
+                />
+              </Row>
 
               {/* Descrição do serviço (xDescServ na NFS-e) */}
               <Row
