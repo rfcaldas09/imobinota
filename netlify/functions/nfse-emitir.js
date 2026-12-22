@@ -743,7 +743,12 @@ function buildDpsXml(cfg, cob, homologacao) {
 
   // TSData exige YYYY-MM-DD — usa o primeiro dia do mês de competência
   // Garante formato YYYY-MM (trunca se vier YYYY-MM-DD) antes de adicionar o dia
-  const dCompet = (cob.mesRef || now.toISOString().slice(0, 7)).slice(0, 7) + '-01'
+  const mesRefNorm = (cob.mesRef || now.toISOString().slice(0, 7)).slice(0, 7)
+  // Mês corrente (horário de Brasília): competência = data de hoje, não o dia 1º
+  // (E0084 — cadastro do prestador/CNC pode valer só a partir de uma data dentro do mês).
+  // Meses passados ou futuros continuam com o dia 1º.
+  const hojeBrt = dhEmi.slice(0, 10)
+  const dCompet = mesRefNorm === hojeBrt.slice(0, 7) ? hojeBrt : mesRefNorm + '-01'
   // Virada de mês: a data de emissão não pode ser anterior à competência — se a margem de 60s
   // cair no mês anterior, usa a margem curta (5s).
   if (dhEmi.slice(0, 10) < dCompet) dhEmi = mkDhEmi(5000)
