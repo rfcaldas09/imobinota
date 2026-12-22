@@ -599,6 +599,24 @@ async function downloadCert(supabaseUrl, serviceKey, certPath) {
   return Buffer.from(buf)
 }
 
+// Texto livre da DPS (xDescServ / xInfComp): o XSD só aceita caracteres de espaço (0x20) até ÿ (0xFF),
+// sem quebras de linha. Traço longo "–", aspas curvas, "…", NBSP etc. causam E1235 (Pattern constraint failed).
+// Troca os equivalentes por ASCII e descarta o que não tem equivalente.
+function limpaTextoDps(v) {
+  return String(v ?? '')
+    .normalize('NFC')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')         // hífens, traço en/em, sinal de menos
+    .replace(/[\u2018\u2019\u201A\u2032]/g, "'")    // aspas simples curvas
+    .replace(/[\u201C\u201D\u201E\u2033]/g, '"')    // aspas duplas curvas
+    .replace(/\u2026/g, '...')                       // reticências
+    .replace(/[\u2022\u00B7\u25CF]/g, '-')           // marcadores
+    .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000\t\r\n\v\f]+/g, ' ') // espaços especiais e quebras
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')           // zero-width
+    .replace(/[^\x20-\x7E\u00A1-\u00FF]/g, '')       // fora do Latin-1 imprimível
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 // Número de endereço (TSNumeroEndereco): sem espaços nas pontas nem repetidos; vazio → 'S/N'
 function nroEnd(v, max) {
   const t = String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim()
@@ -689,9 +707,12 @@ function buildDpsXml(cfg, cob, homologacao) {
   const tpAmb = homologacao ? '2' : '1'
   const now = new Date()
 
-  // Data/hora no fuso de Brasília (UTC-3), com margem de 5s contra clock drift
-  const brt = new Date(now.getTime() - 5000 - 3 * 3600 * 1000)
-  const dhEmi = brt.toISOString().replace(/\.\d+Z$/, '-03:00')
+  // Data/hora no fuso de Brasília (UTC-3), com margem contra clock drift.
+  // E0008 ("data de emissão posterior ao processamento") ocorreu de forma intermitente com margem de 5s
+  // (relógio do SEFIN atrasado em relação ao nosso) → margem de 60s.
+  const mkDhEmi = (margemMs) =>
+    new Date(now.getTime() - margemMs - 3 * 3600 * 1000).toISOString().replace(/\.\d+Z$/, '-03:00')
+  let dhEmi = mkDhEmi(60000)
 
   // Tipo de inscrição: 1=CPF, 2=CNPJ (DIFERENTE da NF-e!)
   const cnpjDigits = digits(cfg.cnpj)
@@ -713,6 +734,9 @@ function buildDpsXml(cfg, cob, homologacao) {
   // TSData exige YYYY-MM-DD — usa o primeiro dia do mês de competência
   // Garante formato YYYY-MM (trunca se vier YYYY-MM-DD) antes de adicionar o dia
   const dCompet = (cob.mesRef || now.toISOString().slice(0, 7)).slice(0, 7) + '-01'
+  // Virada de mês: a data de emissão não pode ser anterior à competência — se a margem de 60s
+  // cair no mês anterior, usa a margem curta (5s).
+  if (dhEmi.slice(0, 10) < dCompet) dhEmi = mkDhEmi(5000)
 
   // Tomador: CPF (11 dígitos) ou CNPJ (14 dígitos) com validação dos dígitos verificadores
   const cpfTomador = digits(cob.cpf || '')
@@ -740,7 +764,7 @@ function buildDpsXml(cfg, cob, homologacao) {
   // Se não informado, não envia nada — o campo xInfComp fica omitido.
   // TSDescInfCompl não permite \n ou \r (Pattern constraint) — substitui quebras de linha por espaço.
   const discrim = cob.discriminacao
-    ? String(cob.discriminacao).replace(/[\r\n]+/g, ' ').trim()
+    ? limpaTextoDps(cob.discriminacao)
     : ''
 
   // vServ: DEVE ser string com 2 casas decimais (XSD TSDec15V2)
@@ -874,7 +898,7 @@ function buildDpsXml(cfg, cob, homologacao) {
   // xDescServ: descrição do serviço para o SEFIN (obrigatório, até 150 chars)
   // Prioridade: discriminação da cobrança > campo do perfil > fallback genérico
   // O campo discriminacao vai aqui (Descrição do Serviço), não em xInfComp
-  const xDescServ = (discrim || cfg.descServico || '').trim() || 'Prestação de serviços'
+  const xDescServ = limpaTextoDps(discrim || cfg.descServico || '') || 'Prestação de serviços'
 
   // infoCompl: se discriminação couber em xDescServ (≤150 chars), não duplica aqui.
   // Se for mais longa que 150 chars, envia o texto completo em xInfComp.
